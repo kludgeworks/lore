@@ -68,7 +68,8 @@ class GuideCompositionTest {
         val (composition, _) = compositionFor("eulaw")
         assertEquals(setOf("spring", "ddd-modulith", "eu-law"), composition.packs().keys)
         assertEquals("EU law", composition.effectiveDomain().name)
-        assertTrue("https://op.europa.eu/en/web/eu-vocabularies/cdm" in composition.urls())
+        assertTrue("https://legal.un.org/ilc/texts/instruments/english/conventions/1_1_1969.pdf" in composition.urls())
+        assertTrue(composition.ownDirectories("eu-law").any { it.endsWith("docs/sources/eu-law") })
         assertTrue(composition.urls().none { it.startsWith("https://docs.embabel.com") }) { "no Embabel content" }
     }
 }

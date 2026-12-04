@@ -1,6 +1,10 @@
 # Pack: eu-law. EU legislation formats and data (Formex, Cellar, ELI, AKN4EU), how EU acts are cited,
 # dated and enter into force, and legislation.gov.uk as a reference project. Proposed in "Lore
-# profiles: packs and apps" (2026-12-04); each URL answered 200 to a crawler.
+# profiles: packs and apps" (2026-12-04).
+#
+# op.europa.eu and style-guide.europa.eu answer Lore's fetcher with 403, so their pages are saved as
+# Markdown in docs/sources/eu-law (read with a browser on 2026-12-04, source URL in the front matter).
+# The Interinstitutional Style Guide (style-guide.europa.eu/en/) is not saved yet: it is ~1,000 pages.
 #
 # Not here: EUR-Lex answers crawlers with 202 and an empty body, so the Joint Practical Guide
 # (eur-lex.europa.eu/content/techleg/KB0213228ENN.pdf), the CELEX number help and the consolidated
@@ -15,17 +19,6 @@ guide:
         - "Regulation 1182/71, TFEU Arts 218 and 297, the Vienna Convention and the ILC Guide: dates, periods, entry into force and provisional application"
         - "legislation.gov.uk (CLML schema, developer docs): reference project for point-in-time legislation"
       urls:
-        # Formex: every element; EUR-Lex HTML is made from it
-        - https://op.europa.eu/documents/3938058/5910419/formex_manual_on_screen_version.html
-        - https://op.europa.eu/en/web/eu-vocabularies/formex/physical-specifications/formex-4-catalog
-        # Cellar data model, codes and identifiers
-        - https://op.europa.eu/en/web/eu-vocabularies/cdm
-        - https://op.europa.eu/en/web/eu-vocabularies/authority-tables
-        - https://op.europa.eu/en/web/cellar
-        - https://op.europa.eu/en/web/eu-vocabularies/eli
-        - https://op.europa.eu/en/web/eu-vocabularies/akn4eu
-        # How acts are cited and numbered, date formats
-        - https://style-guide.europa.eu/en/
         # Entry into force and provisional application
         - https://legal.un.org/ilc/texts/instruments/english/conventions/1_1_1969.pdf
         - https://legal.un.org/ilc/texts/instruments/english/draft_articles/1_12_2021.pdf
@@ -35,3 +28,7 @@ guide:
         # Reference project
         - https://github.com/legislation/clml-schema
         - https://www.legislation.gov.uk/developer
+
+      # Formex manual and catalogue, CDM, authority tables, Cellar, ELI and AKN4EU (see above).
+      directories:
+        - docs/sources/eu-law
