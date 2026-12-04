@@ -1,0 +1,42 @@
+# Pack bpmn: code-browsing references (the repo_ tools) for diagram layout and tooling.
+# Browse-only: ELK alone was 91% of the store when it was ingested (2026-08-01).
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/eclipse/elk.git
+  description: >
+      Eclipse Layout Kernel (ELK) core framework implementation.
+      Look here for the Java implementations of ElkGraph and layout algorithms
+      (Layered, Force, etc.). Essential for understanding the ElkNode, ElkEdge,
+      and ElkPort data structures and the ElkGraphUtil factory.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/eclipse/elk-models.git
+  description: >
+      ELK test models and real-world reference graphs.
+      Crucial for examples of how to correctly configure hierarchical layouts,
+      BPMN-style sequence routing, and node ports using JSON and .elkt formats.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/kieler/elkjs.git
+  ref: "0.12.0"
+  description: >
+      elkjs — JavaScript/WASM build of ELK.
+      Good context for the JSON API mappings used by the layout engine.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/eclipse-glsp/glsp-server.git
+  ref: "v2.7.0"
+  description: >
+      Eclipse Graphical Language Server Platform (GLSP).
+      Excellent reference architecture for how to build custom diagram types
+      and integrate ELK layouts into a Java-based diagramming backend.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/apple/rules_pkl.git
+  ref: v0.17.0
+  description: Apple's Bazel rules for the Pkl configuration language.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazelbuild/rules_jvm_external.git
+  ref: "7.0"
+  description: Bazel rules for fetching and working with JVM dependencies.

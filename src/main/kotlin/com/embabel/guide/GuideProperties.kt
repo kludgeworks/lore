@@ -83,9 +83,7 @@ data class RepositoryConfig(
 data class GuideProperties(
     val reloadContentOnStartup: Boolean,
     @NestedConfigurationProperty val chunkerConfig: ContentChunker.Config?,
-    @DefaultValue("references.yml")
-    @field:NotBlank(message = "referencesFile must not be blank")
-    val referencesFile: String,
+    val referencesFile: String? = null,
     /**
      * Optional base profile this profile extends (e.g. embabel extends ddd). The child inherits the
      * base's reference tool files and domain references (capability + branding only);

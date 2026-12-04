@@ -1,0 +1,8 @@
+# Pack: bpmn. BPMN diagram tooling: graph layout (ELK), diagram servers (GLSP) and the build rules the
+# bpmner app uses. Browse-only for now: these repos are large source trees, not prose worth embedding.
+guide:
+  packs:
+    bpmn:
+      references-file: references-bpmn.yml
+      about:
+        - "ELK and GLSP: graph layout algorithms and diagram servers, for laying out BPMN diagrams"

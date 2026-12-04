@@ -1,0 +1,65 @@
+# Pack: ddd-modulith. Domain-Driven Design, the Sliced Onion architecture, event-driven modular
+# monoliths with Spring Modulith, jMolecules and ArchUnit.
+guide:
+  packs:
+    ddd-modulith:
+      references-file: references-ddd-modulith.yml
+      about:
+        - "Spring Modulith: opinionated modularisation and application events for Spring Boot"
+        - "jMolecules: express DDD and architecture abstractions explicitly in Java/Kotlin"
+        - "ArchUnit: enforce module boundaries and dependency rules as executable tests"
+        - "ddd-by-examples/library and xsreality/spring-modulith-with-ddd: idiomatic Java DDD sample apps"
+      urls:
+        # spring-modulith
+        - https://docs.spring.io/spring-modulith/reference/index.html
+        - https://docs.spring.io/spring-modulith/reference/fundamentals.html
+        - https://docs.spring.io/spring-modulith/reference/verification.html
+        - https://docs.spring.io/spring-modulith/reference/events.html
+        - https://docs.spring.io/spring-modulith/reference/testing.html
+        - https://docs.spring.io/spring-modulith/reference/moments.html
+        - https://docs.spring.io/spring-modulith/reference/documentation.html
+        - https://docs.spring.io/spring-modulith/reference/runtime.html
+        - https://docs.spring.io/spring-modulith/reference/production-ready.html
+        - https://docs.spring.io/spring-modulith/reference/appendix.html
+        # @odrotbohm — architecture & Spring
+        - https://odrotbohm.de/2025/12/rethinking-spring-application-integration-testing/
+        - https://odrotbohm.de/2025/11/jmolecules-2.0-stereotypical/
+        - https://odrotbohm.de/2024/09/the-instability-abstractness-relationsship-an-alternative-view/
+        - https://odrotbohm.de/2023/07/sliced-onion-architecture/
+        - https://odrotbohm.github.io/2016/10/evolving-distributed-systems/
+        - https://odrotbohm.github.io/2016/04/benefits-of-hypermedia/
+        - https://odrotbohm.github.io/2013/01/whoops-where-did-my-architecture-go/
+        - https://odrotbohm.github.io/2021/04/Spring-RESTBucks-in-2021/
+        # @martinfowler
+        - https://martinfowler.com/bliki/BoundedContext.html
+        - https://martinfowler.com/bliki/DomainDrivenDesign.html
+        - https://martinfowler.com/bliki/DDD_Aggregate.html
+        - https://martinfowler.com/eaaDev/DomainEvent.html
+        - https://martinfowler.com/eaaDev/EventNarrative.html
+        # Foundational DDD — Evans reference (PDF; no clean HTML/markdown equivalent exists)
+        - https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf
+        # Vernon — Effective Aggregate Design (3 direct PDFs; the landing page has no inline text)
+        - https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_1.pdf
+        - https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_2.pdf
+        - https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_3.pdf
+        # Events
+        - https://spring.io/blog/2023/09/22/simplified-event-externalization-with-spring-modulith
+        - https://www.baeldung.com/spring-modulith-event-externalization
+        - https://microservices.io/patterns/data/domain-event.html
+        - https://microservices.io/patterns/data/transactional-outbox.html
+        # Tooling docs
+        - https://www.archunit.org/userguide/html/000_Index.html
+        - https://jqassistant.org/
+
+      # Everything listed here is shallow-cloned and ingested whole. Only list repos whose prose is
+      # worth embedding; large library or source-only repos belong in references-ddd-modulith.yml,
+      # where the repo_ tools browse them without ingesting.
+      repositories:
+        - url: https://github.com/odrotbohm/spring-restbucks.git   # no releases → tracks main
+        - url: https://github.com/odrotbohm/arch-evident-spring.git
+          tag: steps/7   # workshop repo — pin the final step (its only stable refs)
+        # The example/reference apps below publish no releases, so they track main intentionally
+        - url: https://github.com/ddd-by-examples/library.git
+        - url: https://github.com/xsreality/spring-modulith-with-ddd.git
+        - url: https://github.com/xmolecules/jmolecules-examples.git
+        - url: https://github.com/odrotbohm/cqrs-spring-modulith.git

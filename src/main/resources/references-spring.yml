@@ -1,0 +1,29 @@
+# Pack spring: code-browsing references (the repo_ tools) for Spring projects and samples.
+#
+# Pinned repos use PinnedGitHubRepository with `ref:`. TARGET BASELINE: Spring Boot 4.1. Pick each pin by
+# release *line*, not release date: most of these projects maintain Boot 3.5, 4.0 and 4.1 lines in
+# parallel (Spring Modulith 1.4.12, 2.0.7 and 2.1.0 shipped the same day; only 2.1.x targets Boot 4.1).
+# Confirm against the project's own `spring-boot.version`. Bump a `ref:` deliberately when upgrading.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-projects/spring-ai.git
+  ref: v2.0.0
+  description: >
+      Spring AI — 2.0.x is the Spring Boot 4.1 line (1.1.x → Boot 3.5).
+      Browse-only: its reference manual is ingested, the source is not.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-projects/spring-hateoas-examples.git
+  description: Spring HATEOAS examples for evolving hypermedia APIs.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-guides/gs-rest-hateoas.git
+  description: Building a Hypermedia-Driven RESTful Web Service. See initial/ and complete/.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-guides/tut-rest.git
+  description: Building REST services with Spring. Follow the examples from nonrest/ through evolution/.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-projects/spring-data-examples.git
+  description: Spring Data Relational examples. Browse jdbc/ for JDBC and r2dbc/ for reactive data access.

@@ -8,8 +8,6 @@ server:
     connection-timeout: 20s
 
 spring:
-  config:
-    import: classpath:spring-manuals.yml
   mvc:
     async:
       # Force SSE connections to timeout after 5 minutes to reap abandoned connections
@@ -20,6 +18,11 @@ spring:
   profiles:
     # Default active profile when SPRING_PROFILES_ACTIVE is not set
     active: neo4j
+    # Apps. Each app is a group of pack profiles (application-pack-<name>.yml) plus its own
+    # application-<app>.yml for name, description and tool guidance. Run one with
+    # SPRING_PROFILES_ACTIVE=local,<app>. Groups may only be declared here, not in profile files.
+    group:
+      bpmner: pack-spring, pack-ddd-modulith, pack-embabel, pack-bpmn
   ai:
     mcp:
       server:

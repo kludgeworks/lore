@@ -1,0 +1,44 @@
+# Pack ddd-modulith: code-browsing references (the repo_ tools) for DDD and architecture libraries.
+#
+# Pinned repos use PinnedGitHubRepository with `ref:`. TARGET BASELINE: Spring Boot 4.1. Pick each pin by
+# release *line*, not release date: most of these projects maintain Boot 3.5, 4.0 and 4.1 lines in
+# parallel (Spring Modulith 1.4.12, 2.0.7 and 2.1.0 shipped the same day; only 2.1.x targets Boot 4.1).
+# Confirm against the project's own `spring-boot.version`. Bump a `ref:` deliberately when upgrading.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-projects/spring-modulith.git
+  ref: "2.1.0"
+  description: >
+      Spring Modulith — opinionated application modularisation for Spring Boot.
+      2.1.x is the Spring Boot 4.1 line (2.0.x → Boot 4.0, 1.4.x → Boot 3.5).
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/xmolecules/jmolecules.git
+  ref: "2.0.1"
+  description: >
+      jMolecules — libraries to express architectural abstractions in Java.
+      Latest release; the core annotations/interfaces carry no Spring dependency,
+      so this is unaffected by the Boot 4.1 move.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/xmolecules/jmolecules-integrations.git
+  ref: "0.33.0"
+  description: >
+      jMolecules Integrations — framework integrations for jMolecules.
+      Latest release. NOTE: its Boot-4 modules build against 4.0.1 (`spring-boot4.version`);
+      4.1.0 has only landed on main (0.34.0-SNAPSHOT), and even 0.34.0-alpha2 is still on 4.0.1.
+      Revisit when 0.34.0 goes final.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/TNG/ArchUnit.git
+  ref: v1.5.0
+  description: ArchUnit — architecture testing library for Java. Framework-independent.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/ZenWave360/spring-modulith-events-spring-cloud-stream.git
+  ref: v1.2.0
+  description: >
+      Spring Modulith event externalizer over Spring Cloud Stream (Kafka/Rabbit, JSON/Avro).
+      1.2.x is the Modulith 2.1 / Boot 4.1 line (1.1.x → Modulith 2.0/Boot 4.0,
+      1.0.x → Modulith 1.4/Boot 3.4). Note the 1.0.x maintenance line still publishes newer
+      point releases than 1.2.0, so pick by line, not by date.
