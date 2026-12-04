@@ -45,9 +45,18 @@ public class IngestionRunner implements ApplicationRunner {
             return;
         }
         var missing = dataManager.missingPacks();
+        var present = dataManager.activePacks().stream().filter(p -> !missing.contains(p)).toList();
+        if (!present.isEmpty()) {
+            // Picks up URLs added to a pack since it was ingested; stored pages are skipped quickly.
+            logger.info("IngestionRunner: checking packs already in the store for new URLs: {}", present);
+            var added = dataManager.loadNewUrls(present);
+            if (!added.loadedUrls().isEmpty() || added.hasFailures()) {
+                printSummary(added, dataManager.getStats());
+            }
+        }
         if (missing.isEmpty()) {
-            logger.info("IngestionRunner: every active pack is already in the store; skipping startup "
-                    + "ingestion. Set guide.force-reload=true (after clearing the store) to re-ingest.");
+            logger.info("IngestionRunner: every active pack is already in the store. Set "
+                    + "guide.force-reload=true (after clearing the store) to re-ingest everything.");
             return;
         }
         logger.info("IngestionRunner: ingesting packs with no chunks yet: {}", missing);

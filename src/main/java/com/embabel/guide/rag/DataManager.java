@@ -180,17 +180,19 @@ public class DataManager {
      * Ingest the page at the given URL
      *
      * @param url the URL to ingest
+     * @return true if the page was stored now, false if it was already in the store
      */
-    public void ingestPage(String url) {
+    public boolean ingestPage(String url) {
         var root = contentRefreshPolicy.ingestUriIfNeeded(store, hierarchicalContentReader, url);
         if (root != null) {
             logger.info("Ingested page: {} with {} descendants",
                     root.getTitle(),
                     Iterables.size(root.descendants())
             );
-        } else {
-            logger.info("Page at {} was already ingested, skipping", url);
+            return true;
         }
+        logger.info("Page at {} was already ingested, skipping", url);
+        return false;
     }
 
     /**
@@ -240,6 +242,22 @@ public class DataManager {
      * @return structured result with loaded/failed URLs and directories (with reasons)
      */
     public IngestionResult loadPacks(Collection<String> packs) {
+        return loadPacks(packs, true);
+    }
+
+    /**
+     * Ingest the URLs of packs that are already in the store, so URLs added to a pack's config are
+     * picked up. Pages already stored are skipped. Directories are left alone: their ingestion is
+     * not idempotent.
+     *
+     * @param packs names of active packs
+     * @return structured result with loaded/failed URLs
+     */
+    public IngestionResult loadNewUrls(Collection<String> packs) {
+        return loadPacks(packs, false);
+    }
+
+    private IngestionResult loadPacks(Collection<String> packs, boolean includeDirectories) {
         var start = Instant.now();
         var loadedUrls = new ArrayList<String>();
         var failedUrls = new ArrayList<IngestionFailure>();
@@ -254,8 +272,8 @@ public class DataManager {
                 logger.warn("Pack {} is not active; skipping", pack);
                 continue;
             }
-            logger.info("📦 Ingesting pack {}...", pack);
-            if (!config.getRepositories().isEmpty()) {
+            logger.info("📦 Ingesting pack {}{}...", pack, includeDirectories ? "" : " (new URLs only)");
+            if (includeDirectories && !config.getRepositories().isEmpty()) {
                 logger.info("Cloning {} repositories for pack {}...", config.getRepositories().size(), pack);
                 repositoryIngestionService.cloneRepositories(
                         config.getRepositories(), guideComposition.repositoryDirectory(pack));
@@ -264,16 +282,18 @@ public class DataManager {
             for (var url : config.getUrls()) {
                 try {
                     logger.info("⏳ Loading URL: {}...", url);
-                    ingestPage(url);
+                    boolean stored = ingestPage(url);
                     logger.info("✅ Loaded URL: {}", url);
-                    loadedUrls.add(url);
+                    if (stored || includeDirectories) {
+                        loadedUrls.add(url);
+                    }
                 } catch (Throwable t) {
                     logger.error("❌ Failure loading URL {}: {}", url, t.getMessage(), t);
                     failedUrls.add(IngestionFailure.fromException(url, t));
                 }
             }
 
-            for (String dir : guideComposition.directories(pack)) {
+            for (String dir : includeDirectories ? guideComposition.directories(pack) : List.<String>of()) {
                 try {
                     logger.info("⏳ Ingesting directory: {}...", dir);
                     ingestDirectory(dir, failedDocuments);

@@ -207,10 +207,28 @@ class IngestionRunnerTest {
 
 class IngestionRunnerSkipTest {
     @Test
-    fun `run skips ingestion when every pack is in the store`() {
+    fun `run only checks stored packs for new URLs when every pack is in the store`() {
         val dataManager = mock(DataManager::class.java)
+        val none = IngestionResult(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), Duration.ZERO)
         `when`(dataManager.missingPacks()).thenReturn(emptyList())
+        `when`(dataManager.activePacks()).thenReturn(listOf("a", "b"))
+        `when`(dataManager.loadNewUrls(listOf("a", "b"))).thenReturn(none)
         IngestionRunner(dataManager).run(DefaultApplicationArguments())
+        verify(dataManager).loadNewUrls(listOf("a", "b"))
         verify(dataManager, never()).loadPacks(anyList())
+    }
+
+    @Test
+    fun `run fully ingests missing packs and checks the rest for new URLs`() {
+        val dataManager = mock(DataManager::class.java)
+        val none = IngestionResult(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), Duration.ZERO)
+        `when`(dataManager.missingPacks()).thenReturn(listOf("b"))
+        `when`(dataManager.activePacks()).thenReturn(listOf("a", "b"))
+        `when`(dataManager.loadNewUrls(listOf("a"))).thenReturn(none)
+        `when`(dataManager.loadPacks(listOf("b"))).thenReturn(none)
+        `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(1, 1, 1, false, true))
+        IngestionRunner(dataManager).run(DefaultApplicationArguments())
+        verify(dataManager).loadNewUrls(listOf("a"))
+        verify(dataManager).loadPacks(listOf("b"))
     }
 }
