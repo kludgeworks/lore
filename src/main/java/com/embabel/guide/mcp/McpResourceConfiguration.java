@@ -21,9 +21,8 @@ public class McpResourceConfiguration {
     }
 
     /**
-     * The MCP "about" text, built from the active profile's effective domain (including anything
-     * inherited via guide.extends) so it describes the current knowledge base rather than hard-coding
-     * a single framework.
+     * The MCP "about" text, built from the app's domain and its packs' sources, so it describes
+     * the current knowledge base rather than hard-coding a single framework.
      */
     private String aboutContent() {
         DomainConfig domain = guideComposition.effectiveDomain();

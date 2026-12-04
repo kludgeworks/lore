@@ -73,11 +73,6 @@ guide:
     max-chunk-size: 1500
     overlap-size: 200
 
-  # Ingested via load-references (or on startup if reload-content-on-startup is true)
-  content:
-    # Web pages to ingest are listed per profile (guide.content.supplementary / manuals).
-    supplementary: []
-
   # Route specific URL patterns through alternate fetchers.
   # Medium is handled programmatically by MediumArchiveContentFetcher
   # (registered in RagConfiguration), which walks per-author monthly RSS
@@ -89,10 +84,9 @@ guide:
   directories:
     - .workspace/repos
 
-  # Remote Git repositories to shallow-clone and ingest on startup.
-  # Use `tag:` to pin a library to a specific release; omit for example apps (tracks main).
-  # Kept empty in the base config — populate via profiles (e.g. application-embabel.yml).
-  repositories: []
+  # Web pages, repositories and code-browsing references come from packs (guide.packs, one
+  # application-pack-<name>.yml each). Repositories: use `tag:` to pin a library to a release;
+  # omit it for example apps, which track main.
 
 embabel:
   models:

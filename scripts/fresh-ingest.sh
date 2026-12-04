@@ -3,8 +3,8 @@
 # Starts Neo4j (Docker), clears all ContentElement nodes, then runs Guide
 # with reload-content-on-startup=true. IngestionRunner prints the summary.
 #
-# Set GUIDE_PROFILE in .env to use your own profile (default: "user").
-# e.g. GUIDE_PROFILE=menke → loads application-menke.yml
+# GUIDE_PROFILE picks the app, optionally with personal packs (default: "bpmner").
+# e.g. GUIDE_PROFILE=bpmner,user → the bpmner app plus scripts/user-config/application-user.yml
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -81,7 +81,7 @@ echo "Neo4j store wiped."
 echo "Removing cloned repositories (.workspace/repos); they are re-cloned from the config..."
 rm -rf .workspace/repos
 
-GUIDE_PROFILE="${GUIDE_PROFILE:-user}"
+GUIDE_PROFILE="${GUIDE_PROFILE:-bpmner}"
 export SPRING_PROFILES_ACTIVE="local,${GUIDE_PROFILE}"
 export NEO4J_URI="${NEO4J_URI:-bolt://localhost:${NEO4J_BOLT_PORT}}"
 export NEO4J_HOST="${NEO4J_HOST:-localhost}"

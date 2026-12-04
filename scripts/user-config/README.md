@@ -1,26 +1,29 @@
-# Personal config
+# Personal packs
 
-Each developer can have their own Spring profile with personal settings (URLs, directories, paths, etc.).
+Each developer can add their own pack: a Spring profile that writes under `guide.packs.<name>` with
+its own URLs, repositories, local directories and `about` bullets.
 
 ## Quick start
 
 ```bash
 cp scripts/user-config/application-user.yml.example scripts/user-config/application-myname.yml
-# Edit to taste, then:
-echo 'GUIDE_PROFILE=myname' >> .env
+# Rename the pack key to `myname` and edit to taste, then:
+echo 'GUIDE_PROFILE=bpmner,myname' >> .env
 ./scripts/fresh-ingest.sh
 ```
 
 ## How it works
 
-- The scripts (`fresh-ingest.sh`, `append-ingest.sh`) read `GUIDE_PROFILE` from `.env` (default: `user`)
-- Spring profiles become `local,<GUIDE_PROFILE>` → loads `application-<GUIDE_PROFILE>.yml`
+- The scripts (`fresh-ingest.sh`, `append-ingest.sh`) read `GUIDE_PROFILE` from `.env` (default: `bpmner`)
+- Spring profiles become `local,<GUIDE_PROFILE>`: the app's group turns on its packs, and `myname` loads `application-myname.yml`
+- Spring Boot merges `guide.packs` maps across profiles, so your pack is added to the app's packs instead of replacing them
 - The scripts pass `--spring.config.additional-location=file:./scripts/user-config/` so Spring picks up profiles from this directory
 - Personal profiles in `scripts/user-config/` are gitignored (only the `.example` is checked in)
 
 ## Ingestion on startup
 
-The `IngestionRunner` only activates when `guide.reload-content-on-startup` is `true`. The default in `application.yml` is `false`, so normal builds (`./mvnw test`, `./mvnw spring-boot:run`) never trigger ingestion. Only the scripts set this flag -- `fresh-ingest.sh` exports `GUIDE_RELOADCONTENTONSTARTUP=true` before launching the app.
+The `IngestionRunner` runs when `guide.reload-content-on-startup` is `true` (the default in
+`application.yml`); the scripts also export `GUIDE_RELOADCONTENTONSTARTUP=true`.
 
 ## Failure recovery
 

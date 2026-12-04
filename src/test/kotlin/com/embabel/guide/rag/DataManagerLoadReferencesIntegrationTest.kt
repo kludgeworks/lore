@@ -38,7 +38,6 @@ import org.springframework.test.context.TestPropertySource
 @ImportAutoConfiguration(exclude = [McpClientAutoConfiguration::class])
 @TestPropertySource(
     properties = [
-        "guide.content.supplementary=",
         "guide.directories[0]=./src/test/resources/sample-repo-for-ingestion"
     ]
 )

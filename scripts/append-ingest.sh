@@ -3,8 +3,8 @@
 # Existing RAG data is kept; new/updated content is added on top.
 # IngestionRunner prints the summary when done.
 #
-# Set GUIDE_PROFILE in .env to use your own profile (default: "user").
-# e.g. GUIDE_PROFILE=menke → loads application-menke.yml
+# GUIDE_PROFILE picks the app, optionally with personal packs (default: "bpmner").
+# e.g. GUIDE_PROFILE=bpmner,user → the bpmner app plus scripts/user-config/application-user.yml
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -51,7 +51,7 @@ fi
 
 echo "Keeping existing RAG data (append mode)."
 
-GUIDE_PROFILE="${GUIDE_PROFILE:-user}"
+GUIDE_PROFILE="${GUIDE_PROFILE:-bpmner}"
 export SPRING_PROFILES_ACTIVE="local,${GUIDE_PROFILE}"
 export NEO4J_URI="${NEO4J_URI:-bolt://localhost:${NEO4J_BOLT_PORT}}"
 export NEO4J_HOST="${NEO4J_HOST:-localhost}"

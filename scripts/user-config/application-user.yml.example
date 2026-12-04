@@ -1,17 +1,19 @@
-# Example personal config. Copy to application-user.yml (gitignored) and customize.
-# Or set GUIDE_PROFILE=yourname in .env and name it application-yourname.yml.
+# Example personal pack. Copy to application-user.yml (gitignored) and customize, then run it on top
+# of an app: GUIDE_PROFILE=bpmner,user (in .env or inline). Personal packs use the same schema as the
+# built-in ones (src/main/resources/application-pack-*.yml).
 #
 #   cp scripts/user-config/application-user.yml.example scripts/user-config/application-user.yml
 
 guide:
-  # Set to true to ingest URLs/directories on startup and print a summary
-  reload-content-on-startup: true
-  content:
-    supplementary:
-      - https://docs.embabel.com/embabel-agent/guide/1.5.4/
-  # Remote Git repositories to clone into .workspace/repos and ingest
-  repositories:
-    - url: https://github.com/embabel/embabel-agent-examples.git
-  # Local checkouts to ingest (paths relative to working dir or absolute)
-  directories:
-    - .workspace/repos
+  packs:
+    user:
+      urls:
+        - https://martinfowler.com/articles/microservices.html
+      # Remote Git repositories to clone and ingest
+      repositories:
+        - url: https://github.com/embabel/tripper.git
+      # Local checkouts to ingest (absolute, ~/..., or relative to the working directory)
+      directories:
+        - ~/src/my-project
+      about:
+        - "my-project: my own application"

@@ -14,9 +14,9 @@ test:
     use-local: false
 
 guide:
-  references-file: references-test.yml
-  content:
-    manuals: []
+  packs:
+    test:
+      references-file: references-test.yml
 
 # Drivine datasource configuration for tests
 database:

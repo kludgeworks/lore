@@ -69,9 +69,7 @@ public class DataManager {
     }
 
     /**
-     * Load LLM references across the guide.extends chain (base profile first), de-duplicated by
-     * name so an extended profile (e.g. embabel extends ddd) exposes both the base and child
-     * reference tools without duplicates.
+     * Load the active packs' LLM references, de-duplicated by name: packs may share a repository.
      */
     private static List<LlmReference> loadReferences(GuideComposition guideComposition) {
         var seen = new java.util.HashSet<String>();

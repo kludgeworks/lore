@@ -37,9 +37,7 @@ class PackCompositionTest {
             GuideProperties(
                 reloadContentOnStartup = false,
                 chunkerConfig = null,
-                referencesFile = "references-test.yml",
                 domain = DomainConfig(name = "Test", description = "test", references = listOf("own")),
-                content = ContentConfig(),
                 toolPrefix = "",
                 directories = null,
                 packs = packsFor("pack-test-a", "pack-test-b"),

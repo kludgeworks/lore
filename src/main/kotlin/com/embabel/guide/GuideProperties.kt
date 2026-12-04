@@ -11,16 +11,6 @@ import org.springframework.validation.annotation.Validated
 import java.nio.file.Path
 
 /**
- * Content source configuration: web pages to ingest.
- */
-data class ContentConfig(
-    val supplementary: List<String> = emptyList(),
-    val manuals: List<String> = emptyList(),
-) {
-    fun allUrls(): List<String> = (supplementary + manuals).distinct()
-}
-
-/**
  * Describes the active knowledge base to MCP clients: the docs tool description and the
  * `guide://about` resource.
  *
@@ -73,9 +63,8 @@ data class RepositoryConfig(
  *
  * @param reloadContentOnStartup whether to reload RAG content on startup
  * @param chunkerConfig          chunker configuration for RAG ingestion
- * @param referencesFile         YML files containing LLM references such as GitHub repositories and classpath info
- * @param content                content source configuration (web pages to ingest)
- * @param directories            optional list of local directory paths to ingest (full tree); resolved like projectsPath
+ * @param domain                 the app's name, description and tool guidance (see [DomainConfig])
+ * @param directories            optional extra local directories to ingest (full tree): absolute, `~/...` or relative to user.dir
  * @param packs                  the active packs, keyed by pack name (see [PackConfig])
  */
 @Validated
@@ -83,26 +72,13 @@ data class RepositoryConfig(
 data class GuideProperties(
     val reloadContentOnStartup: Boolean,
     @NestedConfigurationProperty val chunkerConfig: ContentChunker.Config?,
-    val referencesFile: String? = null,
-    /**
-     * Optional base profile this profile extends (e.g. embabel extends ddd). The child inherits the
-     * base's reference tool files and domain references (capability + branding only);
-     * it does NOT inherit the ingested corpus (content/repositories), database, or scalar domain
-     * fields. Resolved by [GuideComposition].
-     */
-    val extends: String? = null,
     @NestedConfigurationProperty val domain: DomainConfig,
-    @NestedConfigurationProperty val content: ContentConfig,
     @DefaultValue("")
     val toolPrefix: String,
     val directories: List<String>?,
-    val repositories: List<RepositoryConfig> = emptyList(),
     val fetchRoutes: List<FetchRoute> = emptyList(),
     val packs: Map<String, PackConfig> = emptyMap(),
 ) {
-
-    /** All URLs to ingest, including the shared manual chapters. */
-    val urls: List<String> get() = content.allUrls()
 
     fun toolNamingStrategy(): StringTransformer = StringTransformer { name -> toolPrefix + name }
 

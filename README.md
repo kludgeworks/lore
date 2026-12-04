@@ -36,7 +36,7 @@ SPRING_PROFILES_ACTIVE=local,bpmner ./mvnw spring-boot:run
 - **`local`** turns on the managed Neo4j container
   (`spring.docker.compose.lifecycle-management=start-only`: Neo4j starts on boot and is left running
   when the app stops).
-- **`bpmner`** selects the knowledge base (use `embabel` for the Embabel one).
+- **`bpmner`** selects the app, which turns on its packs.
 - Content is ingested on startup only when the store is empty; set `guide.force-reload=true` to
   ingest again.
 
@@ -44,35 +44,35 @@ The app serves MCP (streamable HTTP) on `http://localhost:1337/mcp`. On the firs
 `INGESTION COMPLETE` banner. Stop with `Ctrl+C`; Neo4j keeps running (stop it with
 `docker compose down`).
 
-## Knowledge base profiles
+## Knowledge bases: packs and apps
 
-Guide ships more than one curated knowledge base, selected by Spring profile via the
-`GUIDE_PROFILE` environment variable. Each profile has its own ingested content, reference tools, and
-description (`guide.domain`), which MCP clients see in the docs tool description and the
-`guide://about` resource.
+Lore composes its knowledge bases from reusable **packs**, combined into **apps**. You run an app.
 
-| Profile   | `GUIDE_PROFILE` | Content                                                  | Config files |
-|-----------|-----------------|----------------------------------------------------------|--------------|
-| Embabel   | `embabel`       | The Embabel Agent Framework — docs, blogs, examples      | `application-embabel.yml`, `references-embabel.yml` |
-| DDD       | `bpmner`        | Domain-Driven Design, Sliced Onion & Spring Modulith     | `application-bpmner.yml`, `references-bpmner.yml` |
+| Pack           | Contents                                                      | Files |
+|----------------|---------------------------------------------------------------|-------|
+| `spring`       | Spring reference manuals; Spring sample repos (browse only)   | `application-pack-spring.yml`, `references-spring.yml` |
+| `ddd-modulith` | DDD, Sliced Onion, Spring Modulith, jMolecules, ArchUnit      | `application-pack-ddd-modulith.yml`, `references-ddd-modulith.yml` |
+| `embabel`      | Embabel docs, blogs, framework and example repos              | `application-pack-embabel.yml`, `references-embabel.yml` |
+| `bpmn`         | ELK, GLSP and build-rule repos (browse only)                  | `application-pack-bpmn.yml`, `references-bpmn.yml` |
 
-All profiles share the single Neo4j `neo4j` database — Neo4j Community supports only one database, so
-switch profiles by re-ingesting (per-profile isolated databases would require Neo4j Enterprise).
+| App      | Packs                                    | Run with |
+|----------|------------------------------------------|----------|
+| `bpmner` | spring, ddd-modulith, embabel, bpmn      | `SPRING_PROFILES_ACTIVE=local,bpmner` |
 
-The `embabel` profile **extends** `bpmner` (`guide.extends: bpmner`, resolved by `GuideComposition`): it
-inherits the DDD reference tools and domain references while keeping its own ingested content. The `bpmner` profile is standalone.
+- **A pack** is a profile file that writes only under `guide.packs.<name>`: `urls` to ingest,
+  `repositories` to clone and ingest, `directories`, a `references-file` for the `repo_` browse tools,
+  and `about` bullets for `guide://about`. Spring Boot merges maps across profiles but replaces lists,
+  so each pack owning its own key is what lets several packs combine. A URL belongs to one pack.
+- **An app** is a profile group in `application.yml` that lists its packs, plus
+  `application-<app>.yml` with only the app's `guide.domain` name, description and tool guidance.
+  Adding an app is configuration only: a group line and an app file.
 
-Branding for each profile lives in its `guide.domain` block (name, description, key references
-and tool guidance); the base fallback is in `application.yml`. To add curated
-resources to a profile, edit `guide.content.supplementary` (articles/docs), `guide.repositories`
-(repos to clone + ingest), or the profile's `references-*.yml` (lazy code-browsing tools).
+All apps share the single Neo4j `neo4j` database (Neo4j Community supports only one).
 
-All three configurations import [the Spring manual catalog](src/main/resources/spring-manuals.yml).
-Lore ingests one document per URL. When updating a manual, use its current table of
+Spring manuals: Lore ingests one document per URL. When updating a manual, use its current table of
 contents to update the chapter URLs. A single-page edition needs only one entry.
-The HATEOAS and Spring Data sample repositories are available through the `repo_` tools.
 
-Re-ingest a profile after editing its resources:
+Re-ingest after editing a pack:
 
 ```bash
 GUIDE_PROFILE=bpmner ./scripts/fresh-ingest.sh    # or append-ingest.sh to add without wiping
@@ -102,9 +102,9 @@ Pick the pin by release *line*, not by release date. Several of these projects m
 and 2.1.0 together, and only 2.1.x targets Boot 4.1. Confirm against the project's own
 `spring-boot.version` property rather than the GitHub "latest release" badge.
 
-`embabel-agent` appears in all three `references*.yml` files and they share one
-`.workspace/references/embabel-agent` checkout, so the `ref:` must be identical in each; if they
-disagree, every profile switch wipes and re-clones the repository.
+Each repository should appear in one references file only: entries with the same name share one
+`.workspace/references/<name>` checkout, and two entries wanting different refs would wipe and
+re-clone it on every start.
 
 ## Prerequisites
 
@@ -124,7 +124,7 @@ GUIDE_PROFILE=bpmner ./scripts/fresh-ingest.sh      # wipe Neo4j content, then i
 GUIDE_PROFILE=bpmner ./scripts/append-ingest.sh     # keep existing data, ingest new + run
 ```
 
-Set `GUIDE_PROFILE` to `embabel` or `bpmner` (or your own `application-<name>.yml`); it can also live in
+Set `GUIDE_PROFILE` to an app such as `bpmner`, optionally followed by personal packs (`bpmner,<name>`); it can also live in
 a local `.env`. The scripts export `SPRING_PROFILES_ACTIVE=local,<profile>` and run
 `./mvnw spring-boot:run`. The server starts on `http://localhost:1337` with MCP (streamable HTTP) at `/mcp`
 and the data API under `/api/v1/data`. Watch for the `INGESTION COMPLETE` banner.
