@@ -222,7 +222,10 @@ public class DataManager {
      * The active packs that have no chunks in the store yet, in name order.
      */
     public List<String> missingPacks() {
-        return guideComposition.packs().keySet().stream()
+        // A pack with nothing to ingest (references only, such as bpmn) never gets chunks: skip it.
+        return guideComposition.packs().entrySet().stream()
+                .filter(e -> !e.getValue().getUrls().isEmpty() || !guideComposition.directories(e.getKey()).isEmpty())
+                .map(Map.Entry::getKey)
                 .filter(pack -> chunkCount(pack) == 0)
                 .toList();
     }
