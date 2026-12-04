@@ -28,7 +28,7 @@ public class IngestionRunner implements ApplicationRunner {
     /**
      * Fully re-check every active pack even when it is already in the store: update its clones and add
      * anything not yet stored. Pages and files already stored are skipped, so this adds but never
-     * refreshes; use scripts/fresh-ingest.sh for that. Default false.
+     * refreshes; use {@code mise run fresh-ingest} for that. Default false.
      */
     @Value("${guide.force-reload:false}")
     private boolean forceReload;

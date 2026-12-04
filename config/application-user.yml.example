@@ -2,7 +2,9 @@
 # of an app: GUIDE_PROFILE=bpmner,user (in .env or inline). Personal packs use the same schema as the
 # built-in ones (src/main/resources/application-pack-*.yml).
 #
-#   cp scripts/user-config/application-user.yml.example scripts/user-config/application-user.yml
+#   cp config/application-user.yml.example config/application-user.yml
+#
+# Spring Boot loads profile files from ./config/ by itself, so no extra setting is needed.
 
 guide:
   packs:

@@ -49,7 +49,7 @@ guide:
 
   # Fully re-check every active pack even when it is already in the store: update its clones and add
   # anything not yet stored. Stored pages and files are skipped, so this never refreshes them; use
-  # scripts/fresh-ingest.sh for that.
+  # `mise run fresh-ingest` for that.
   force-reload: false
 
   # Describes the knowledge base to MCP clients (docs tool description, guide://about). Each
@@ -129,7 +129,7 @@ embabel:
             # `file:` URIs must be absolute; ${user.dir} is the repo root under `mise run`.
             #
             # Changing the embedding changes every stored vector: re-ingest after changing anything
-            # here (scripts/fresh-ingest.sh).
+            # here (`mise run fresh-ingest`).
             model-name: gte-base-512
             dimensions: 768
             model-uri: https://huggingface.co/thenlper/gte-base/resolve/main/onnx/model.onnx
