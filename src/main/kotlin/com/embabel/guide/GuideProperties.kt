@@ -39,6 +39,26 @@ data class DomainConfig(
 )
 
 /**
+ * A reusable slice of knowledge, bound from `guide.packs.<name>`. Each pack lives in its own
+ * profile file (`application-pack-<name>.yml`) and writes only under its own key, so Spring Boot
+ * merges the active packs into one map instead of letting one profile's lists replace another's.
+ * [GuideComposition] joins the active packs' lists.
+ *
+ * @param urls           web pages to ingest
+ * @param repositories   Git repositories to clone and ingest
+ * @param directories    local directories to ingest (full tree); absolute, `~/...` or relative to user.dir
+ * @param referencesFile classpath YML of code-browsing references (the `repo_` tools), if any
+ * @param about          bullets describing the pack's key sources, shown in `guide://about`
+ */
+data class PackConfig(
+    val urls: List<String> = emptyList(),
+    val repositories: List<RepositoryConfig> = emptyList(),
+    val directories: List<String> = emptyList(),
+    val referencesFile: String? = null,
+    val about: List<String> = emptyList(),
+)
+
+/**
  * Configuration for a Git repository to ingest.
  */
 data class RepositoryConfig(
@@ -56,6 +76,7 @@ data class RepositoryConfig(
  * @param referencesFile         YML files containing LLM references such as GitHub repositories and classpath info
  * @param content                content source configuration (web pages to ingest)
  * @param directories            optional list of local directory paths to ingest (full tree); resolved like projectsPath
+ * @param packs                  the active packs, keyed by pack name (see [PackConfig])
  */
 @Validated
 @ConfigurationProperties(prefix = "guide")
@@ -79,6 +100,7 @@ data class GuideProperties(
     val directories: List<String>?,
     val repositories: List<RepositoryConfig> = emptyList(),
     val fetchRoutes: List<FetchRoute> = emptyList(),
+    val packs: Map<String, PackConfig> = emptyMap(),
 ) {
 
     /** All URLs to ingest, including the shared manual chapters. */

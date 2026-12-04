@@ -1,0 +1,8 @@
+guide:
+  packs:
+    test-a:
+      urls:
+        - https://example.com/a1
+        - https://example.com/shared
+      about:
+        - "A: first pack"

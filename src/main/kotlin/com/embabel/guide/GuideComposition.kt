@@ -43,8 +43,23 @@ class GuideComposition(
 
     private val cachedDomain: DomainConfig by lazy { computeEffectiveDomain() }
 
-    /** Reference (`.yml`) files to load, base profile first, de-duplicated. */
-    fun referenceFiles(): List<String> = chain.mapNotNull { it.referencesFile }.distinct()
+    /** The active packs, sorted by name so every joined list has a stable order. */
+    fun packs(): Map<String, PackConfig> = guideProperties.packs.toSortedMap()
+
+    /** Reference (`.yml`) files to load: base profile first, then the packs', de-duplicated. */
+    fun referenceFiles(): List<String> =
+        (chain.mapNotNull { it.referencesFile } + packs().values.mapNotNull { it.referencesFile }).distinct()
+
+    /** Web pages to ingest: the profile's own, then the packs', de-duplicated. */
+    fun urls(): List<String> = (guideProperties.urls + packs().values.flatMap { it.urls }).distinct()
+
+    /** Repositories to clone and ingest: the profile's own, then the packs', de-duplicated by URL. */
+    fun repositories(): List<RepositoryConfig> =
+        (guideProperties.repositories + packs().values.flatMap { it.repositories }).distinctBy { it.url }
+
+    /** Local directories to ingest: the profile's own, then the packs', de-duplicated. */
+    fun directories(): List<String> =
+        ((guideProperties.directories ?: emptyList()) + packs().values.flatMap { it.directories }).distinct()
 
     /**
      * The active profile's domain, with `references` prepended from the extends
@@ -56,7 +71,8 @@ class GuideComposition(
         val leaf = guideProperties.domain
         val bases = chain.dropLast(1) // everything but the active (leaf) profile
         val baseReferences = bases.flatMap { it.domain?.references ?: emptyList() }
-        return leaf.copy(references = (baseReferences + leaf.references).distinct())
+        val packAbout = packs().values.flatMap { it.about }
+        return leaf.copy(references = (baseReferences + leaf.references + packAbout).distinct())
     }
 
     private fun resolveChain(): List<Layer> {

@@ -1,0 +1,9 @@
+guide:
+  packs:
+    test-b:
+      urls:
+        - https://example.com/b1
+        - https://example.com/shared
+      repositories:
+        - url: https://github.com/example/b.git
+      references-file: references-test.yml

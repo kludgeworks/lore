@@ -43,6 +43,7 @@ public class DataManager {
 
     private final HierarchicalContentReader hierarchicalContentReader;
     private final RepositoryIngestionService repositoryIngestionService;
+    private final GuideComposition guideComposition;
 
     // Refresh only snapshots
     private final ContentRefreshPolicy contentRefreshPolicy = UrlSpecificContentRefreshPolicy.containingAny(
@@ -60,6 +61,7 @@ public class DataManager {
         this.guideProperties = guideProperties;
         this.hierarchicalContentReader = hierarchicalContentReader;
         this.repositoryIngestionService = repositoryIngestionService;
+        this.guideComposition = guideComposition;
         this.references = loadReferences(guideComposition);
         store.provision();
         // Ingestion on startup is now handled by IngestionRunner (ApplicationRunner)
@@ -204,13 +206,13 @@ public class DataManager {
         var failedDirs = new ArrayList<IngestionFailure>();
         var failedDocuments = new ArrayList<IngestionFailure>();
 
-        List<RepositoryConfig> repos = guideProperties.getRepositories();
+        List<RepositoryConfig> repos = guideComposition.repositories();
         if (repos != null && !repos.isEmpty()) {
             logger.info("Cloning {} repositories...", repos.size());
             repositoryIngestionService.cloneRepositories(repos);
         }
 
-        for (var url : guideProperties.getUrls()) {
+        for (var url : guideComposition.urls()) {
             try {
                 logger.info("⏳ Loading URL: {}...", url);
                 ingestPage(url);
@@ -222,9 +224,9 @@ public class DataManager {
             }
         }
         logger.info("Loaded {}/{} URLs successfully ({} failed)",
-                loadedUrls.size(), guideProperties.getUrls().size(), failedUrls.size());
+                loadedUrls.size(), guideComposition.urls().size(), failedUrls.size());
 
-        List<String> dirs = guideProperties.getDirectories();
+        List<String> dirs = guideComposition.directories();
         if (dirs != null && !dirs.isEmpty()) {
             for (String dir : dirs) {
                 try {
