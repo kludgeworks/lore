@@ -64,6 +64,8 @@ guide:
         - https://blog.avanscoperta.it/2021/04/22/about-team-topologies-and-context-mapping/
         - https://raw.githubusercontent.com/ddd-crew/bounded-context-canvas/master/README.md
         - https://yoan-thirion.gitbook.io/knowledge-base/software-architecture/ddd-re-distilled
+        # Case study: re-architecting an industrial system with DDD (tdonker links an old, now 404, address)
+        - https://continuous-architecture.org/blog/curing-domain/
         # Tactical design
         - https://martinfowler.com/bliki/AnemicDomainModel.html
         - https://enterprisecraftsmanship.com/posts/entity-vs-value-object-the-ultimate-list-of-differences

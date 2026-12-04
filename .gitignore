@@ -23,6 +23,10 @@ embabel-agent-api/src/main/resources/mcp/**
 .classpath
 .project
 
+# Books and papers for the local-only `books` pack (copyrighted: never commit). See
+# scripts/user-config/application-pack-books.yml.
+docs/ingest/
+
 # Tool scratch dirs
 .serena/
 .workspace/
