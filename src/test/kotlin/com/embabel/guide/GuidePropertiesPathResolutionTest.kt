@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * Unit tests for GuideProperties path resolution (resolvePath, projectRootPath).
+ * Unit tests for GuideProperties path resolution (resolvePath).
  * Tests tilde expansion, absolute paths, and relative-to-cwd resolution.
  */
 class GuidePropertiesPathResolutionTest {

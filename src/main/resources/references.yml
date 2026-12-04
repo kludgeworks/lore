@@ -4,25 +4,29 @@
 # For eagerly-ingested content (blog posts, articles, docs),
 # see guide.content.supplementary in application.yml.
 #
-# Note: Profile-specific tools (embabel or ddd) are defined in 
-# references-embabel.yml and references-ddd.yml respectively.
+# Note: Profile-specific tools (embabel or bpmner) are defined in
+# references-embabel.yml and references-bpmner.yml respectively.
 
 # ─── Embabel Framework (Core) ────────────────────────────────────────────────────────
 
-- fqn: com.embabel.coding.tools.git.GitHubRepository
+# Pinned to v1.5.4 — the same ref as references-embabel.yml and references-bpmner.yml. All three
+# files map to the single .workspace/references/embabel-agent cache directory, so leaving this one
+# unpinned made every switch between the default and a profile wipe and re-clone the repository.
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
   url: https://github.com/embabel/embabel-agent.git
+  ref: v1.5.4
   description: >
     Embabel agent framework implementation repo.
     Look to check code under embabel-agent-api.
     For questions related to framework internals, not usage examples.
 
-- fqn: com.embabel.coding.tools.git.GitHubRepository
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
   url: https://github.com/embabel/embabel-chat-store.git
   description: >
     Embabel chat store implementation.
     Chat session persistence and history management.
 
-- fqn: com.embabel.coding.tools.git.GitHubRepository
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
   url: https://github.com/embabel/embabel-agent-rag-neo-drivine.git
   description: >
     Embabel RAG Neo4j integration using Drivine.
@@ -35,8 +39,25 @@
     - com.embabel.agent
     - com.embabel.common
 
-- fqn: com.embabel.coding.tools.git.GitHubRepository
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
   url: https://github.com/liberation-data/drivine4j.git
   description: >
     Drivine4j: Graph database connectivity library for the JVM.
     Used by Embabel for Neo4j persistence.
+
+# Spring sample applications
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-projects/spring-hateoas-examples.git
+  description: Spring HATEOAS examples for evolving hypermedia APIs.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-guides/gs-rest-hateoas.git
+  description: Building a Hypermedia-Driven RESTful Web Service. See initial/ and complete/.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-guides/tut-rest.git
+  description: Building REST services with Spring. Follow the examples from nonrest/ through evolution/.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-projects/spring-data-examples.git
+  description: Spring Data Relational examples. Browse jdbc/ for JDBC and r2dbc/ for reactive data access.

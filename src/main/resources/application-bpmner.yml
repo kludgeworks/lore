@@ -1,5 +1,5 @@
 guide:
-  references-file: references-ddd.yml
+  references-file: references-bpmner.yml
 
   # Branding/voice for this profile. Consumed by the system prompt
   # (guide_system.jinja / elements/references.jinja) via the template model.
@@ -24,10 +24,12 @@ guide:
       - "ArchUnit: enforce module boundaries and dependency rules as executable tests"
       - "ddd-by-examples/library and xsreality/spring-modulith-with-ddd: idiomatic Java DDD sample apps"
     tool-guidance: >-
-      Tools with docs_ in the name load curated documentation and articles
+      Tools with docs_ in the name search curated documentation and articles
       covering both Embabel and DDD/Spring Modulith — usually your starting
-      point. Tools with git_ in the name load source from the Embabel framework,
-      reference repositories and example applications.
+      point. Tools with repo_ in the name browse source from the Embabel
+      framework, reference repositories and example applications: call
+      repo_list first to see what is available, then repo_findFiles to locate a
+      file and repo_readFile to read it.
     pronunciations:
       - '"Embabel" → "embaybel", "Embabel''s" → "Embaybel''s"'
       - '"GOAP" → "göpe"'
@@ -37,11 +39,10 @@ guide:
       - '"DDD" → "dee-dee-dee"'
 
   content:
-    # This profile does not track a versioned documentation set. Override the
-    # base config's Embabel docs (application.yml) to an empty version list so
-    # nothing from docs.embabel.com is ingested and no version filter is applied to DDD chat.
-
     supplementary:
+      # Embabel agent guide. docs.embabel.com keeps only a few versions live; keep this in step
+      # with the embabel-agent `ref:` in references*.yml and embabel-agent.version in pom.xml.
+      - https://docs.embabel.com/embabel-agent/guide/1.5.4/
       # @odrotbohm — architecture & Spring
       - https://odrotbohm.de/2025/12/rethinking-spring-application-integration-testing/
       - https://odrotbohm.de/2025/11/jmolecules-2.0-stereotypical/
@@ -63,10 +64,6 @@ guide:
       - https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_1.pdf
       - https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_2.pdf
       - https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_3.pdf
-      # Spring Modulith docs
-      - https://docs.spring.io/spring-modulith/reference/
-      - https://docs.spring.io/spring-modulith/reference/verification.html
-      - https://docs.spring.io/spring-modulith/reference/events.html
       # Events
       - https://spring.io/blog/2023/09/22/simplified-event-externalization-with-spring-modulith
       - https://www.baeldung.com/spring-modulith-event-externalization
@@ -103,9 +100,18 @@ guide:
       - https://medium.com/embabel/the-very-slowly-ticking-time-bomb-in-your-graph-persistence-stack-6da1a8da9515
       - https://medium.com/embabel/the-voice-the-word-and-the-wheel-d6e2ef2ab26e
 
+  # NOTE: everything listed here is shallow-cloned into .workspace/repos and then swept into the
+  # vector store wholesale by `guide.directories` (application.yml). Only list repos whose *prose*
+  # is worth embedding. Large library/source-only repos belong in references-bpmner.yml, reachable
+  # via the repo_ browse tools — that path clones separately and is not ingested, so adding repos
+  # there costs nothing in retrieval quality.
+  #
+  # Removed from ingestion (2026-08-01): spring-ai, elk, elk-models, elkjs. Those three ingested
+  # repos were 44,849 of 49,276 chunks (91% of the store) and drowned the curated DDD/architecture
+  # corpus (483 chunks, <1%) in vector search — "sliced onion architecture" returned ELK graph-layer
+  # code, "aggregate root" returned ELK ANTLR RootNode parser rules. All are still browsable as
+  # repo_ browse tools via references-bpmner.yml.
   repositories:
-    - url: https://github.com/spring-projects/spring-ai.git
-      tag: v1.1.1   # library — keep in lockstep with spring-ai.version in pom.xml
     - url: https://github.com/odrotbohm/spring-restbucks.git   # no releases → tracks main
     - url: https://github.com/odrotbohm/arch-evident-spring.git
       tag: steps/7   # workshop repo — pin the final step (its only stable refs)
@@ -119,3 +125,5 @@ guide:
     - url: https://github.com/embabel/shepherd.git
     - url: https://github.com/embabel/ragbot.git
     - url: https://github.com/embabel/embabel-agent-examples.git
+
+

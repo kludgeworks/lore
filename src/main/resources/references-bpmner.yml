@@ -1,0 +1,191 @@
+# DDD / architecture foundation — code-browsing tools for the `ddd` profile.
+# Profiles that build on DDD (e.g. `embabel` via `guide.extends: ddd`) inherit these in
+# addition to their own; the Embabel framework/example repos live in references-embabel.yml.
+#
+# These external libraries are pinned to released versions via PinnedGitHubRepository (`ref:`)
+# so the code browsed matches a known release. Bump the `ref:` deliberately when upgrading.
+#
+# TARGET BASELINE: Spring Boot 4.1. The pins below are the release lines that build against it —
+# verified from each project's own pom (`spring-boot.version`), not from release recency. Spring
+# Boot 3.5 lines are still actively maintained in parallel for most of these projects, so "latest
+# release" is the wrong selector: Spring Modulith 1.4.12 and 2.0.7 both shipped the same day as
+# 2.1.0, and only 2.1.x targets Boot 4.1.
+# ─── Architecture & DDD Tools ─────────────────────────────────────────────────────────
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-projects/spring-modulith.git
+  ref: "2.1.0"
+  description: >
+      Spring Modulith — opinionated application modularisation for Spring Boot.
+      2.1.x is the Spring Boot 4.1 line (2.0.x → Boot 4.0, 1.4.x → Boot 3.5).
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/xmolecules/jmolecules.git
+  ref: "2.0.1"
+  description: >
+      jMolecules — libraries to express architectural abstractions in Java.
+      Latest release; the core annotations/interfaces carry no Spring dependency,
+      so this is unaffected by the Boot 4.1 move.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/xmolecules/jmolecules-integrations.git
+  ref: "0.33.0"
+  description: >
+      jMolecules Integrations — framework integrations for jMolecules.
+      Latest release. NOTE: its Boot-4 modules build against 4.0.1 (`spring-boot4.version`);
+      4.1.0 has only landed on main (0.34.0-SNAPSHOT), and even 0.34.0-alpha2 is still on 4.0.1.
+      Revisit when 0.34.0 goes final.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/TNG/ArchUnit.git
+  ref: v1.5.0
+  description: ArchUnit — architecture testing library for Java. Framework-independent.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/ZenWave360/spring-modulith-events-spring-cloud-stream.git
+  ref: v1.2.0
+  description: >
+      Spring Modulith event externalizer over Spring Cloud Stream (Kafka/Rabbit, JSON/Avro).
+      1.2.x is the Modulith 2.1 / Boot 4.1 line (1.1.x → Modulith 2.0/Boot 4.0,
+      1.0.x → Modulith 1.4/Boot 3.4). Note the 1.0.x maintenance line still publishes newer
+      point releases than 1.2.0, so pick by line, not by date.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/apple/rules_pkl.git
+  ref: v0.17.0
+  description: Apple's Bazel rules for the Pkl configuration language.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazelbuild/rules_jvm_external.git
+  ref: "7.0"
+  description: Bazel rules for fetching and working with JVM dependencies.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-projects/spring-ai.git
+  ref: v2.0.0
+  description: >
+      Spring AI — 2.0.x is the Spring Boot 4.1 line (1.1.x → Boot 3.5). This tracks the
+      Boot 4.1 target, NOT lore's own spring-ai.version in pom.xml, which is still on the
+      1.1.x line; do not re-sync the two.
+      Browse-only: deliberately not RAG-ingested (see the note in application-bpmner.yml).
+
+# ─── Embabel Framework (Core) ────────────────────────────────────────────────────────
+
+# embabel-agent is pinned to its release. The other Embabel repos below
+# (embabel-chat-store / -rag-neo-drivine / drivine4j) have no release tags, so they track main.
+#
+# This block was previously duplicated — an unpinned copy of each of these five entries appeared
+# above a pinned copy. DataManager.loadReferences() de-duplicates by reference name and keeps the
+# FIRST match, so the unpinned embabel-agent silently won and the `ref:` below never took
+# effect. With ReferenceRepositoryCache the duplication was worse than cosmetic: the two entries
+# share one cache directory and disagree about the wanted ref, so each boot would wipe and re-clone
+# embabel-agent twice, forever. Keep exactly one entry per repository.
+#
+# The same ref must be used in references.yml and references-embabel.yml: all three files map to the
+# one .workspace/references/embabel-agent cache directory, so a disagreement makes every profile
+# switch wipe and re-clone.
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/embabel/embabel-agent.git
+  ref: v1.5.4
+  description: >
+      Embabel agent framework implementation repo.
+      Look to check code under embabel-agent-api.
+      For questions related to framework internals, not usage examples.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/embabel/embabel-chat-store.git
+  description: >
+      Embabel chat store implementation.
+      Chat session persistence and history management.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/embabel/embabel-agent-rag-neo-drivine.git
+  description: >
+      Embabel RAG Neo4j integration using Drivine.
+      RAG vector store implementation backed by Neo4j.
+
+- fqn: com.embabel.coding.tools.api.ApiReferenceProvider
+  name: embabel-agent
+  description: Embabel Agent API - use to check type signatures
+  acceptedPackages:
+      - com.embabel.agent
+      - com.embabel.common
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/liberation-data/drivine4j.git
+  description: >
+      Drivine4j: Graph database connectivity library for the JVM.
+      Used by Embabel for Neo4j persistence.
+
+# ─── Embabel Examples ─────────────────────────────────────────────────────────
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/embabel/java-agent-template.git
+  description: >
+      Java agent template: simplest Java example with Maven.
+      Can be used as a GitHub template.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/embabel/tripper.git
+  description: Tripper — example Embabel application.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/embabel/urbot.git
+  description: urbot — example Embabel application.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/embabel/impromptu.git
+  description: impromptu — example Embabel application.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/embabel/dice.git
+  description: dice — example Embabel application.
+
+# ─── ELK Examples ─────────────────────────────────────────────────────────
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/eclipse/elk.git
+  description: >
+      Eclipse Layout Kernel (ELK) core framework implementation.
+      Look here for the Java implementations of ElkGraph and layout algorithms
+      (Layered, Force, etc.). Essential for understanding the ElkNode, ElkEdge,
+      and ElkPort data structures and the ElkGraphUtil factory.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/eclipse/elk-models.git
+  description: >
+      ELK test models and real-world reference graphs.
+      Crucial for examples of how to correctly configure hierarchical layouts,
+      BPMN-style sequence routing, and node ports using JSON and .elkt formats.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/kieler/elkjs.git
+  ref: "0.12.0"
+  description: >
+      elkjs — JavaScript/WASM build of ELK.
+      Good context for the JSON API mappings used by the layout engine.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/eclipse-glsp/glsp-server.git
+  ref: "v2.7.0"
+  description: >
+      Eclipse Graphical Language Server Platform (GLSP).
+      Excellent reference architecture for how to build custom diagram types
+      and integrate ELK layouts into a Java-based diagramming backend.
+
+# Spring sample applications
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-projects/spring-hateoas-examples.git
+  description: Spring HATEOAS examples for evolving hypermedia APIs.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-guides/gs-rest-hateoas.git
+  description: Building a Hypermedia-Driven RESTful Web Service. See initial/ and complete/.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-guides/tut-rest.git
+  description: Building REST services with Spring. Follow the examples from nonrest/ through evolution/.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/spring-projects/spring-data-examples.git
+  description: Spring Data Relational examples. Browse jdbc/ for JDBC and r2dbc/ for reactive data access.

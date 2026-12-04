@@ -27,13 +27,12 @@ import com.embabel.agent.rag.ingestion.TikaHierarchicalContentReader;
 import kotlin.Pair;
 
 import java.util.ArrayList;
-import com.embabel.agent.rag.graph.DrivineCypherSearch;
-import com.embabel.agent.rag.graph.DrivineStore;
+import com.embabel.agent.rag.graph.GraphObjectManagerStore;
+import com.embabel.agent.rag.graph.GraphRagStore;
 import com.embabel.agent.rag.graph.GraphRagServiceProperties;
-import com.embabel.agent.rag.graph.dialect.RagDialect;
 import com.embabel.common.ai.model.EmbeddingService;
 import com.embabel.guide.GuideProperties;
-import org.drivine.connection.DataSourceMap;
+import org.drivine.manager.GraphObjectManager;
 import org.drivine.manager.PersistenceManager;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -48,7 +47,7 @@ import java.util.Properties;
 
 /**
  * Configuration for RAG (Retrieval Augmented Generation) components.
- * Creates the DrivineStore and related beans for Neo4j-based RAG operations.
+ * Creates the Neo4j-backed {@link GraphRagStore} and related beans for RAG operations.
  *
  * The EmbeddingService is provided by the ONNX embeddings auto-configuration
  * and registered via registerSingleton. @DependsOn ensures the ONNX initializer
@@ -60,8 +59,8 @@ import java.util.Properties;
 class RagConfiguration {
 
     @Bean
-    ChunkTransformer chunkTransformer(GuideProperties guideProperties) {
-        return new VersionChunkTransformer(guideProperties);
+    ChunkTransformer chunkTransformer() {
+        return ChunkTransformer.NO_OP;
     }
 
     @Bean
@@ -83,34 +82,32 @@ class RagConfiguration {
         return new TikaHierarchicalContentReader(new RoutingContentFetcher(http, routes));
     }
 
+    /**
+     * Bean name stays {@code drivineStore}: {@link #transactionalProxyCreator()} targets it by name.
+     *
+     * <p>Filtered vector searches over-fetch by {@code embabel.agent.rag.graph.filtered-search-over-fetch}
+     * (default 5) before applying the property filter, so a narrow filter such as the version filter
+     * is not starved by nearest neighbours it then discards.
+     */
     @Bean
     @Primary
-    DrivineStore drivineStore(
+    GraphRagStore drivineStore(
             @Qualifier("neo") PersistenceManager persistenceManager,
-            PlatformTransactionManager platformTransactionManager,
+            @Qualifier("neoGraphObjectManager") GraphObjectManager graphObjectManager,
             EmbeddingService embeddingService,
             ChunkTransformer chunkTransformer,
             GraphRagServiceProperties graphRagProperties,
-            GuideProperties guideProperties,
-            DataSourceMap dataSourceMap) {
+            GuideProperties guideProperties) {
         var chunkerConfig = guideProperties.getChunkerConfig() != null
                 ? guideProperties.getChunkerConfig()
                 : new ContentChunker.Config();
-        var neoDataSource = dataSourceMap.getDataSources().get("neo");
-        if (neoDataSource == null) {
-            throw new IllegalStateException("No 'neo' data source configured in database.dataSources");
-        }
-        var databaseType = neoDataSource.getType();
-        var dialect = RagDialect.Companion.forDatabaseType(databaseType);
-        return new DrivineStore(
+        return new GraphObjectManagerStore(
+                graphObjectManager,
                 persistenceManager,
                 graphRagProperties,
                 chunkerConfig,
                 chunkTransformer,
-                embeddingService,
-                platformTransactionManager,
-                new DrivineCypherSearch(persistenceManager),
-                dialect
+                embeddingService
         );
     }
 
@@ -119,13 +116,13 @@ class RagConfiguration {
         var creator = new BeanNameAutoProxyCreator();
         creator.setBeanNames("drivineStore");
         creator.setInterceptorNames("drivineTransactionInterceptor");
-        // Use a JDK interface proxy, NOT CGLIB. DrivineStore's write methods
+        // Use a JDK interface proxy, NOT CGLIB. The store's write methods
         // (writeAndChunkDocument / onNewRetrievables) are final, so a CGLIB subclass proxy cannot
         // advise them and — being built via Objenesis without running the constructor — would invoke
         // them on a proxy whose `logger` field is null (NPE during ingestion). A JDK proxy delegates
         // every interface call to the real target instead, so final methods run on the constructed
-        // DrivineStore (logger intact) and still participate in the transaction. Consumers must inject
-        // an interface DrivineStore implements (ChunkingContentElementRepository / SearchOperations),
+        // store (logger intact) and still participate in the transaction. Consumers must inject
+        // an interface the store implements (ChunkingContentElementRepository / SearchOperations),
         // not the concrete class.
         creator.setProxyTargetClass(false);
         return creator;

@@ -73,24 +73,29 @@ domain.
 | Profile   | `GUIDE_PROFILE` | Content                                                  | Config files |
 |-----------|-----------------|----------------------------------------------------------|--------------|
 | Embabel   | `embabel`       | The Embabel Agent Framework — docs, blogs, examples      | `application-embabel.yml`, `references-embabel.yml` |
-| DDD       | `ddd`           | Domain-Driven Design, Sliced Onion & Spring Modulith     | `application-ddd.yml`, `references-ddd.yml` |
+| DDD       | `bpmner`        | Domain-Driven Design, Sliced Onion & Spring Modulith     | `application-bpmner.yml`, `references-bpmner.yml` |
 
 All profiles share the single Neo4j `neo4j` database — Neo4j Community supports only one database, so
 switch profiles by re-ingesting (per-profile isolated databases would require Neo4j Enterprise).
 
-The `embabel` profile **extends** `ddd` (`guide.extends: ddd`, resolved by `GuideComposition`): it
+The `embabel` profile **extends** `bpmner` (`guide.extends: bpmner`, resolved by `GuideComposition`): it
 inherits the DDD reference tools and domain branding — so the Embabel assistant presents itself as
-built on Spring/DDD — while keeping its own ingested content. The `ddd` profile is standalone.
+built on Spring/DDD — while keeping its own ingested content. The `bpmner` profile is standalone.
 
 Branding for each profile lives in its `guide.domain` block (name, description, key references,
 tool guidance, and TTS pronunciations); the base fallback is in `application.yml`. To add curated
 resources to a profile, edit `guide.content.supplementary` (articles/docs), `guide.repositories`
 (repos to clone + ingest), or the profile's `references-*.yml` (lazy code-browsing tools).
 
+All three configurations import [the Spring manual catalog](src/main/resources/spring-manuals.yml).
+Lore ingests one document per URL. When updating a manual, use its current table of
+contents to update the chapter URLs. A single-page edition needs only one entry.
+The HATEOAS and Spring Data sample repositories are available through the `repo_` tools.
+
 Re-ingest a profile after editing its resources:
 
 ```bash
-GUIDE_PROFILE=ddd ./scripts/fresh-ingest.sh    # or append-ingest.sh to add without wiping
+GUIDE_PROFILE=bpmner ./scripts/fresh-ingest.sh    # or append-ingest.sh to add without wiping
 ```
 
 When creating a Claude Project / MCP project for a profile, point it at the matching briefing:
@@ -102,15 +107,24 @@ When creating a Claude Project / MCP project for a profile, point it at the matc
 Referenced repositories can be pinned to a specific release so the knowledge base reflects a known
 version instead of whatever is currently on `main`:
 
-- **Ingested repos** (`guide.repositories`): add `tag: <git-tag>` (e.g. `spring-ai` → `v1.1.1`,
-  `arch-evident-spring` → `steps/7`). Without a `tag:`, the repo tracks its default branch.
+- **Ingested repos** (`guide.repositories`): add `tag: <git-tag>` (e.g. `arch-evident-spring` →
+  `steps/7`). Without a `tag:`, the repo tracks its default branch.
 - **Code-browsing tools** (`references-*.yml`): use
   `fqn: com.embabel.guide.references.PinnedGitHubRepository` with `ref: <tag/branch/commit>`
-  (e.g. ArchUnit `v1.4.2`, spring-modulith `2.0.6`, jMolecules `2.0.1`, embabel-agent `v0.4.0`).
+  (e.g. ArchUnit `v1.5.0`, spring-modulith `2.1.0`, jMolecules `2.0.1`, embabel-agent `v1.5.4`).
   Entries that keep the plain `com.embabel.coding.tools.git.GitHubRepository` fqn track the default branch.
 
-Libraries are pinned to their latest release; example/demo apps and repos that publish no releases
-intentionally track `main`. Bump a pin deliberately when upgrading.
+Libraries are pinned to the release line matching the **Spring Boot 4.1** baseline; example/demo apps
+and repos that publish no releases intentionally track `main`. Bump a pin deliberately when upgrading.
+
+Pick the pin by release *line*, not by release date. Several of these projects maintain Boot 3.5,
+4.0 and 4.1 lines in parallel and cut them on the same day — Spring Modulith shipped 1.4.12, 2.0.7
+and 2.1.0 together, and only 2.1.x targets Boot 4.1. Confirm against the project's own
+`spring-boot.version` property rather than the GitHub "latest release" badge.
+
+`embabel-agent` appears in all three `references*.yml` files and they share one
+`.workspace/references/embabel-agent` checkout, so the `ref:` must be identical in each; if they
+disagree, every profile switch wipes and re-clones the repository.
 
 ## Prerequisites
 

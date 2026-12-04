@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.9</version>
+        <version>4.1.3</version>
         <relativePath/> <!-- Lookup parent from repository -->
     </parent>
     <groupId>com.embabel.agent</groupId>
@@ -18,12 +18,12 @@
 
     <properties>
         <java.version>26</java.version>
-        <embabel-agent.version>0.4.0-SNAPSHOT</embabel-agent.version>
-        <drivine.version>0.0.45</drivine.version>
-        <spring-ai.version>1.1.1</spring-ai.version>
-        <kotlin.version>2.2.0</kotlin.version>
+        <embabel-agent.version>1.5.4</embabel-agent.version>
+        <drivine.version>0.0.91</drivine.version>
+        <spring-ai.version>2.0.3</spring-ai.version>
+        <kotlin.version>2.5.0</kotlin.version>
         <!-- Override Spring Boot's managed JaCoCo (0.8.12 cannot instrument JDK 26 bytecode) -->
-        <jacoco.version>0.8.14</jacoco.version>
+        <jacoco.version>0.8.16</jacoco.version>
     </properties>
 
     <dependencies>
@@ -38,7 +38,7 @@
         <dependency>
             <groupId>com.embabel.agent</groupId>
             <artifactId>embabel-agent-rag-graph</artifactId>
-            <version>0.2.0-SNAPSHOT</version>
+            <version>0.5.0</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.drivine</groupId>
@@ -57,7 +57,7 @@
         <dependency>
             <groupId>com.embabel.agent</groupId>
             <artifactId>embabel-agent-starter-chat-store</artifactId>
-            <version>0.2.1-SNAPSHOT</version>
+            <version>0.6.0</version>
         </dependency>
 
         <!-- Embabel BYOK factory classes (bring-your-own-key, no Spring Boot starters) -->
@@ -126,7 +126,13 @@
         <!-- Web Support -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <!-- Boot 4 moved RestClient.Builder auto-configuration into its own module (DeepgramConfig) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-restclient</artifactId>
         </dependency>
 
         <!-- WebSocket Support -->
@@ -151,7 +157,7 @@
         <dependency>
             <groupId>com.bucket4j</groupId>
             <artifactId>bucket4j_jdk17-core</artifactId>
-            <version>8.14.0</version>
+            <version>8.23.0</version>
         </dependency>
 
         <!-- Transaction Management -->
@@ -164,23 +170,23 @@
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
-            <version>0.12.6</version>
+            <version>0.13.0</version>
         </dependency>
         <dependency>
             <groupId>com.sendgrid</groupId>
             <artifactId>sendgrid-java</artifactId>
-            <version>4.10.2</version>
+            <version>4.10.3</version>
         </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-impl</artifactId>
-            <version>0.12.6</version>
+            <version>0.13.0</version>
             <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-jackson</artifactId>
-            <version>0.12.6</version>
+            <version>0.13.0</version>
             <scope>runtime</scope>
         </dependency>
 
@@ -188,6 +194,13 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Boot 4 split MockMvc auto-configuration (@AutoConfigureMockMvc) into its own module -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
 
@@ -201,14 +214,14 @@
         <dependency>
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
-            <version>1.0.0</version>
+            <version>1.0.1</version>
         </dependency>
 
         <!-- JGit for shallow cloning repositories -->
         <dependency>
             <groupId>org.eclipse.jgit</groupId>
             <artifactId>org.eclipse.jgit</artifactId>
-            <version>7.0.0.202409031743-r</version>
+            <version>7.8.1.202611041320-r</version>
         </dependency>
 
         <!-- Testcontainers are now provided by drivine4j-spring-boot-starter via @EnableDrivineTestConfig -->
@@ -231,7 +244,7 @@
             <plugin>
                 <groupId>me.kpavlov.ksp.maven</groupId>
                 <artifactId>ksp-maven-plugin</artifactId>
-                <version>0.4.1</version>
+                <version>0.4.7</version>
                 <executions>
                     <execution>
                         <id>ksp</id>
@@ -260,7 +273,7 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>build-helper-maven-plugin</artifactId>
-                <version>3.6.1</version>
+                <version>3.9.0</version>
                 <executions>
                     <execution>
                         <id>add-java-source</id>
@@ -343,19 +356,19 @@
                     </compilerArgs>
                     <annotationProcessorPaths>
                         <!--
-                          error_prone_core 2.48.0 supports JDK 26 (2.31.0 crashed on it). Java sources
+                          error_prone_core 2.48.0+ supports JDK 26 (2.31.0 crashed on it). Java sources
                           in src/main/java are compiled by javac via build-helper-maven-plugin above,
                           so NullAway now actually runs on the com.embabel.* Java code.
                         -->
                         <path>
                             <groupId>com.google.errorprone</groupId>
                             <artifactId>error_prone_core</artifactId>
-                            <version>2.48.0</version>
+                            <version>2.53.0</version>
                         </path>
                         <path>
                             <groupId>com.uber.nullaway</groupId>
                             <artifactId>nullaway</artifactId>
-                            <version>0.13.1</version>
+                            <version>0.14.4</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
@@ -411,7 +424,7 @@
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
-                <version>2.43.0</version>
+                <version>3.12.0</version>
                 <configuration>
                     <java>
                         <googleJavaFormat/>
@@ -427,16 +440,6 @@
             <url>https://repo.embabel.com/artifactory/libs-release</url>
             <snapshots>
                 <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>embabel-snapshots</id>
-            <url>https://repo.embabel.com/artifactory/libs-snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-            <snapshots>
-                <enabled>true</enabled>
             </snapshots>
         </repository>
     </repositories>

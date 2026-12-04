@@ -1,10 +1,10 @@
 guide:
   references-file: references-embabel.yml
 
-  # Embabel builds on the DDD foundation: inherit the ddd profile's reference tools and
+  # Embabel builds on the DDD foundation: inherit the bpmner profile's reference tools and
   # domain branding (references + pronunciations). The ingested corpus stays this profile's
   # own — see GuideComposition. (All profiles share the single Neo4j `neo4j` database.)
-  extends: ddd
+  extends: bpmner
 
   # Branding/voice for this profile. Consumed by the system prompt
   # (guide_system.jinja / elements/references.jinja) via the template model.
@@ -17,15 +17,19 @@ guide:
       - "Embabel documentation: Use the appropriate tools to answer questions"
       - "embabel-agent: The core agent framework, used to check API details"
     tool-guidance: >-
-      Tools with docs_ in the name load content from Embabel documentation —
-      this should usually be your starting point. Tools with git_ in the name
-      load content from Embabel source including examples.
+      Tools with docs_ in the name search Embabel documentation — this should
+      usually be your starting point. Tools with repo_ in the name browse
+      Embabel source including examples: call repo_list first to see what is
+      available, then repo_findFiles to locate a file and repo_readFile to read it.
     pronunciations:
       - '"Embabel" → "embaybel", "Embabel''s" → "Embaybel''s"'
       - '"GOAP" → "göpe"'
 
   content:
     supplementary:
+      # Embabel agent guide. docs.embabel.com keeps only a few versions live; keep this in step
+      # with the embabel-agent `ref:` in references*.yml and embabel-agent.version in pom.xml.
+      - https://docs.embabel.com/embabel-agent/guide/1.5.4/
       - https://raw.githubusercontent.com/liberation-data/drivine4j/refs/heads/main/README.md
       # @springrod blog posts
       - https://medium.com/@springrod/embabel-a-new-agent-platform-for-the-jvm-1c83402e0014

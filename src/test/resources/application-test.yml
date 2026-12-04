@@ -18,6 +18,8 @@ ANTHROPIC_API_KEY: test-fake-key
 
 guide:
   references-file: references-test.yml
+  content:
+    manuals: []
 
 # Use fake RAG adapter in tests (avoids 2-minute timeout waiting for real chatbot)
 rag:
@@ -48,10 +50,6 @@ embabel.agent.platform.models.onnx.embeddings:
   enabled: false
 
 embabel:
-  agent-platform:
-    scanning:
-      auto: false
-
   models:
     default-llm: test-llm
     default-embedding-model: test

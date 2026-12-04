@@ -49,9 +49,35 @@ if [ $elapsed -ge $max_wait ]; then
   exit 1
 fi
 
-echo "Clearing RAG content in Neo4j (ContentElement nodes)..."
-docker exec lore-neo4j cypher-shell -u "${NEO4J_USERNAME:-neo4j}" -p "${NEO4J_PASSWORD:-brahmsian}" "MATCH (c:ContentElement) DETACH DELETE c" 2>/dev/null || true
-echo "RAG content cleared."
+# Full wipe — every node, constraint and index, not just ContentElement.
+#
+# Deleting only ContentElement is not enough once the embedding model changes: the vector
+# indexes are created with IF NOT EXISTS, so an index built at the old dimension survives and
+# silently rejects vectors of the new size. Changing the embedding model also invalidates every
+# stored embedding, including the chat store's, so a partial wipe leaves the store inconsistent.
+#
+# This deletes chat history, personas and user accounts as well. Everything except user accounts
+# is re-seeded on startup; you will need to register again.
+NEO4J_USER="${NEO4J_USERNAME:-neo4j}"
+NEO4J_PASS="${NEO4J_PASSWORD:-brahmsian}"
+cyp() { docker exec -i lore-neo4j cypher-shell -u "$NEO4J_USER" -p "$NEO4J_PASS" --format plain "$@"; }
+
+echo "Wiping Neo4j store (all nodes, constraints and indexes)..."
+
+# Batched so a large store does not exhaust the heap.
+cyp "CALL apoc.periodic.iterate('MATCH (n) RETURN n', 'DETACH DELETE n', {batchSize: 10000})
+     YIELD batches, total RETURN batches, total;"
+
+# Constraints first: dropping a constraint also drops its backing index.
+cyp "SHOW CONSTRAINTS YIELD name RETURN 'DROP CONSTRAINT \`' + name + '\` IF EXISTS;' AS stmt;" \
+  | tail -n +2 | tr -d '"' | grep . | cyp || true
+
+# Then whatever indexes remain. LOOKUP indexes are built in and cannot be dropped.
+cyp "SHOW INDEXES YIELD name, type WHERE type <> 'LOOKUP'
+     RETURN 'DROP INDEX \`' + name + '\` IF EXISTS;' AS stmt;" \
+  | tail -n +2 | tr -d '"' | grep . | cyp || true
+
+echo "Neo4j store wiped."
 
 GUIDE_PROFILE="${GUIDE_PROFILE:-user}"
 export SPRING_PROFILES_ACTIVE="local,${GUIDE_PROFILE}"

@@ -32,7 +32,7 @@ import java.util.concurrent.Semaphore;
 /**
  * Exposes references and RAG configuration.
  * Depends on {@link ChunkingContentElementRepository} from the rag-core library,
- * so any backend implementing that interface (e.g. DrivineStore for Neo4j) can be
+ * so any backend implementing that interface (e.g. GraphObjectManagerStore for Neo4j) can be
  * plugged in without changes here.
  */
 @Service

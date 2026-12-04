@@ -6,7 +6,7 @@ import com.embabel.guide.domain.PersonaRepository
 import com.embabel.guide.domain.PersonaRepository.Companion.SYSTEM_OWNER_ID
 import com.embabel.guide.domain.PersonaView
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import org.drivine.manager.GraphObjectManager
 import org.drivine.manager.load
 import org.slf4j.LoggerFactory

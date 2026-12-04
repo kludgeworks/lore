@@ -12,6 +12,7 @@ import java.time.Duration
 class IngestionRunnerTest {
 
     private val dataManager = mock(DataManager::class.java)
+    private val emptyStore = ContentElementRepositoryInfoImpl(0, 0, 0, false, true)
 
     private fun failure(source: String, reason: String = "test error") =
         IngestionFailure(source, reason)
@@ -32,13 +33,13 @@ class IngestionRunnerTest {
             Duration.ofSeconds(10)
         )
         `when`(dataManager.loadReferences()).thenReturn(result)
-        `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(5, 2, 10, false, true))
+        `when`(dataManager.getStats()).thenReturn(emptyStore, ContentElementRepositoryInfoImpl(5, 2, 10, false, true))
 
         val runner = createRunner()
         runner.run(DefaultApplicationArguments())
 
         verify(dataManager).loadReferences()
-        verify(dataManager).getStats()
+        verify(dataManager, times(2)).getStats()
     }
 
     @Test
@@ -73,7 +74,7 @@ class IngestionRunnerTest {
             Duration.ofMinutes(5)
         )
         `when`(dataManager.loadReferences()).thenReturn(result)
-        `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(100, 10, 200, false, true))
+        `when`(dataManager.getStats()).thenReturn(emptyStore, ContentElementRepositoryInfoImpl(100, 10, 200, false, true))
 
         val output = captureStdout {
             createRunner().run(DefaultApplicationArguments())
@@ -94,7 +95,7 @@ class IngestionRunnerTest {
             Duration.ofSeconds(20)
         )
         `when`(dataManager.loadReferences()).thenReturn(result)
-        `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(50, 5, 100, false, true))
+        `when`(dataManager.getStats()).thenReturn(emptyStore, ContentElementRepositoryInfoImpl(50, 5, 100, false, true))
 
         val output = captureStdout {
             createRunner().run(DefaultApplicationArguments())
@@ -129,7 +130,7 @@ class IngestionRunnerTest {
             emptyList(), emptyList(), emptyList(), Duration.ZERO
         )
         `when`(dataManager.loadReferences()).thenReturn(result)
-        `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(42, 7, 100, false, true))
+        `when`(dataManager.getStats()).thenReturn(emptyStore, ContentElementRepositoryInfoImpl(42, 7, 100, false, true))
 
         val output = captureStdout {
             createRunner().run(DefaultApplicationArguments())

@@ -12,26 +12,13 @@ import org.springframework.validation.annotation.Validated
 import java.nio.file.Path
 
 /**
- * Versioned content source configuration.
- * URLs are built from baseUrl + version + "/".
- */
-data class VersionedContentConfig(
-    val baseUrl: String,
-    val versions: List<String> = emptyList(),
-) {
-    fun urls(): List<String> = versions.map { version -> "${baseUrl}$version/" }
-}
-
-/**
- * Content source configuration, separating versioned docs from supplementary material.
+ * Content source configuration: web pages to ingest.
  */
 data class ContentConfig(
-    @NestedConfigurationProperty val versioned: VersionedContentConfig,
     val supplementary: List<String> = emptyList(),
+    val manuals: List<String> = emptyList(),
 ) {
-    fun allUrls(): List<String> = versioned.urls() + supplementary
-
-    val activeVersion: String? get() = versioned.versions.firstOrNull()
+    fun allUrls(): List<String> = (supplementary + manuals).distinct()
 }
 
 /**
@@ -74,10 +61,9 @@ data class RepositoryConfig(
  * @param reloadContentOnStartup whether to reload RAG content on startup
  * @param defaultPersona         name of the default persona to use
  * @param defaultProvider        which LLM provider to use for server-side defaults; auto-detected from env vars if not set
- * @param projectsPath           path to projects root: absolute, or relative to the process working directory (user.dir)
  * @param chunkerConfig          chunker configuration for RAG ingestion
  * @param referencesFile         YML files containing LLM references such as GitHub repositories and classpath info
- * @param content                content source configuration (versioned docs + supplementary)
+ * @param content                content source configuration (web pages to ingest)
  * @param directories            optional list of local directory paths to ingest (full tree); resolved like projectsPath
  * @param toolGroups             toolGroups, such as "web", that are allowed
  */
@@ -88,8 +74,6 @@ data class GuideProperties(
     @field:NotBlank(message = "defaultPersona must not be blank")
     val defaultPersona: String,
     val defaultProvider: LlmProvider? = null,
-    @field:NotBlank(message = "projectsPath must not be blank")
-    val projectsPath: String,
     @NestedConfigurationProperty val chunkerConfig: ContentChunker.Config?,
     @DefaultValue("references.yml")
     @field:NotBlank(message = "referencesFile must not be blank")
@@ -111,18 +95,10 @@ data class GuideProperties(
     val fetchRoutes: List<FetchRoute> = emptyList(),
 ) {
 
-    /** All URLs to ingest (versioned + supplementary). */
+    /** All URLs to ingest, including the shared manual chapters. */
     val urls: List<String> get() = content.allUrls()
 
     fun toolNamingStrategy(): StringTransformer = StringTransformer { name -> toolPrefix + name }
-
-    /**
-     * Resolves the projects path: if path starts with ~/, expands to user.home; if absolute, uses as-is;
-     * otherwise resolves relative to user.dir.
-     *
-     * @return the absolute path to the projects root directory
-     */
-    fun projectRootPath(): String = resolvePath(projectsPath)
 
     /**
      * Resolves a path: ~/... to user.home, absolute as-is, else relative to user.dir.

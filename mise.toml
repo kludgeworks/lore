@@ -13,9 +13,16 @@ mvnw = "mvn"
 description = "Wipe Neo4j and re-ingest all content for the given profile"
 run = """
 JAVA_HOME=$(mise where java) \
-GUIDE_PROFILE=${GUIDE_PROFILE:-ddd} \
+GUIDE_PROFILE=${GUIDE_PROFILE:-bpmner} \
 ANTHROPIC_API_KEY="$(op read 'op://Personal/claude.ai/personal-mac-token')" \
 ./scripts/fresh-ingest.sh
 """
 
-#ANTHROPIC_API_KEY="$(op read 'op://Personal/claude.ai/personal-mac-token')" SPRING_PROFILES_ACTIVE=local,embabel ./mvnw spring-boot:run
+[tasks.run-lore]
+description = "run Lore without reseting neo4j"
+run = """
+JAVA_HOME=$(mise where java) \
+GUIDE_PROFILE=${GUIDE_PROFILE:-bpmner} \
+ANTHROPIC_API_KEY="$(op read 'op://Personal/claude.ai/personal-mac-token')" \
+./scripts/append-ingest.sh
+"""

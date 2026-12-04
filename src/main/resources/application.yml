@@ -8,6 +8,8 @@ server:
     connection-timeout: 20s
 
 spring:
+  config:
+    import: classpath:spring-manuals.yml
   mvc:
     async:
       # Force SSE connections to timeout after 5 minutes to reap abandoned connections
@@ -51,41 +53,39 @@ guide:
   # idempotent, so clear the store before enabling this or directory content will be duplicated.
   force-reload: false
 
-  # Projects root: absolute path, or relative to process working directory (e.g. ./embabel-projects)
-  projects-path: ./embabel-projects
-
   # Change to any filename from /src/main/resources/prompts/persona,
   # without the jina extension
   # You can add your own persona files to that directory
   default-persona: adaptive
 
   # Branding/voice injected into the system prompt. Each profile overrides this
-  # (application-embabel.yml, application-ddd.yml). Generic fallback when no
+  # (application-embabel.yml, application-bpmner.yml). Generic fallback when no
   # profile-specific domain is set.
   domain:
     name: this knowledge base
     description: the documentation and source it has been given
     references: []
     tool-guidance: >-
-      Tools with docs_ in the name load curated documentation and articles —
-      usually your starting point. Tools with git_ in the name load source from
-      reference repositories and example applications.
+      Tools with docs_ in the name search curated documentation and articles —
+      usually your starting point. Tools with repo_ in the name browse source
+      from reference repositories and example applications: call repo_list
+      first to see what is available, then repo_findFiles to locate a file and
+      repo_readFile to read it.
 
   # default-provider: OPENAI  # Auto-detected from env vars (OPENAI_API_KEY, ANTHROPIC_API_KEY, etc.)
 
-  content-chunker:
-    include-section-title-in-chunk: false
-    max-chunk-size: 4000
+  # How documents are split into chunks for embedding (bound to Embabel's ContentChunker.Config).
+  # These are also Embabel's defaults; they are stated here because they pair with the embedding
+  # tokenizer limit below (512 tokens). At 1500 chars, 94% of chunks fit whole (median ~310 tokens);
+  # the rest are dense code or tables and are cut at 512.
+  chunker-config:
+    max-chunk-size: 1500
     overlap-size: 200
-    # Chunks per embedding API call. 50 is safe; increase for speed if no timeouts (max 2048 for OpenAI).
-    embedding-batch-size: 50
 
   # Ingested via load-references (or on startup if reload-content-on-startup is true)
   content:
-    versioned:
-      base-url: https://docs.embabel.com/embabel-agent/guide/
-      versions:
-        - 0.4.0-SNAPSHOT
+    # Web pages to ingest are listed per profile (guide.content.supplementary / manuals).
+    supplementary: []
 
   # Route specific URL patterns through alternate fetchers.
   # Medium is handled programmatically by MediumArchiveContentFetcher
@@ -132,10 +132,10 @@ embabel:
       title-after-message-count: 6
 
   models:
-    # Local ONNX embedding model (no API key needed). Must match the model the ONNX
-    # auto-config registers (its default is all-MiniLM-L6-v2); both RAG and the chat
-    # store resolve the default embedding service by this name.
-    default-embedding-model: all-MiniLM-L6-v2
+    # Local ONNX embedding model (no API key needed). Must match `model-name` under
+    # agent.platform.models.onnx.embeddings below — both RAG and the chat store resolve
+    # the default embedding service by this name.
+    default-embedding-model: gte-base-512
 
     # Fake LLM — real models are resolved per-user via BYOK (UserLlmResolver)
     default-llm: setup-required
@@ -146,22 +146,42 @@ embabel:
       models:
         onnx:
           embeddings:
+            # thenlper/gte-base replaces the auto-config default all-MiniLM-L6-v2.
+            # MTEB retrieval (15 tasks): 51.14 vs MiniLM's 41.95.
+            #
+            # Chosen for compatibility with OnnxEmbeddingService, which constrains the field
+            # more than the leaderboards do:
+            #   - it binds `token_type_ids` as an ONNX input  -> the ONNX export must accept it
+            #     (rules out snowflake-arctic-embed and ModernBERT-based models)
+            #   - it hardcodes mean pooling                   -> BGE and arctic expect CLS pooling
+            #   - it injects no instruction prefixes          -> E5, BGE and nomic expect query prefixes
+            # gte-base satisfies all three. gte-large is only +1.1 retrieval for 3x the size.
+            # The 2026-12-04 eval also tried bge-base (CLS pooling and query prefix, or mean pooling),
+            # arctic-embed-m, gte-small and nomic-embed-text-v1.5 without prefixes (its ONNX export
+            # does accept token_type_ids): none beat gte-base at 512 tokens.
+            #
+            # The tokenizer is a copy of thenlper/gte-base's with truncation raised from 128 to 512
+            # tokens and its fixed 128-token padding removed (OnnxEmbeddingService pads each batch
+            # itself). The published tokenizer cuts every input at 128 tokens, so only the first
+            # ~500 chars of a 1500-char chunk were embedded. On a 52-question eval against the live
+            # store (2026-12-04), 512 tokens found 3 more target chunks than 128 and lost none, all
+            # three answered past the first 128 tokens. No other model tried did better.
+            #
+            # model-name is also the cache directory, Path.of(cache-dir, model-name), and the
+            # loader prefers a cached file over tokenizer-uri. The name therefore differs from
+            # plain gte-base so a cached 128-token tokenizer is never reused.
+            # `file:` URIs must be absolute; ${user.dir} is the repo root under `mise run`.
+            #
+            # Changing the embedding changes every stored vector: re-ingest after changing anything
+            # here (scripts/fresh-ingest.sh).
+            model-name: gte-base-512
+            dimensions: 768
+            model-uri: https://huggingface.co/thenlper/gte-base/resolve/main/onnx/model.onnx
+            tokenizer-uri: file:${user.dir}/models/gte-base-512/tokenizer.json
             cache-dir: ${user.home}/.embabel/models
-
-    rag:
-      graph:
-        uri: ${NEO4J_URI:bolt://localhost:7687}
-        username: ${NEO4J_USERNAME:neo4j}
-        password: ${NEO4J_PASSWORD:brahmsian}
-        max-chunk-size: 1500
-        overlap-size: 200
 
     logging:
       personality: starwars
-
-
-  shell:
-    line-length: 140
 
 
 logging:

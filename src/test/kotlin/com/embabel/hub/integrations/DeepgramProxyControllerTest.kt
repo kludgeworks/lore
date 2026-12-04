@@ -1,12 +1,13 @@
 package com.embabel.hub.integrations
 
 import com.embabel.guide.Neo4jPropertiesInitializer
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.ai.mcp.client.common.autoconfigure.McpClientAutoConfiguration
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
@@ -58,6 +59,12 @@ class DeepgramProxyControllerTest {
 
     @Autowired
     lateinit var mockServer: MockRestServiceServer
+
+    /** The server is a shared context bean: clear expectations so tests do not depend on run order. */
+    @AfterEach
+    fun resetMockServer() {
+        mockServer.reset()
+    }
 
     @Test
     fun `returns 401 when x-deepgram-key header is missing`() {

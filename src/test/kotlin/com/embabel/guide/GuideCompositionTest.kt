@@ -3,12 +3,31 @@ package com.embabel.guide
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.springframework.boot.context.properties.bind.Binder
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer
+import org.springframework.context.support.GenericApplicationContext
 
 /**
  * Unit tests for [GuideComposition]. Base profiles are loaded from the real
  * `application-{profile}.yml` on the (main) classpath, so these assert the actual ddd foundation.
  */
 class GuideCompositionTest {
+
+    @Test
+    fun `profile-specific articles coexist with the shared Spring manuals`() {
+        for (profile in listOf("neo4j", "bpmner", "embabel")) {
+            GenericApplicationContext().use { context ->
+                context.environment.setActiveProfiles(profile)
+                ConfigDataApplicationContextInitializer().initialize(context)
+                val content = Binder.get(context.environment).bind("guide.content", ContentConfig::class.java).get()
+                val urls = content.allUrls()
+                assertTrue("https://docs.spring.io/spring-modulith/reference/verification.html" in urls)
+                assertTrue("https://docs.spring.io/spring-ws/docs/current/reference/html/" in urls)
+                assertTrue(urls.containsAll(content.supplementary))
+                assertEquals(urls.distinct(), urls)
+            }
+        }
+    }
 
     private fun props(
         extends: String?,
@@ -17,13 +36,11 @@ class GuideCompositionTest {
     ) = GuideProperties(
         reloadContentOnStartup = false,
         defaultPersona = "adaptive",
-        projectsPath = "./projects",
         chunkerConfig = null,
         referencesFile = referencesFile,
         extends = extends,
         domain = domain,
         content = ContentConfig(
-            versioned = VersionedContentConfig(baseUrl = "", versions = emptyList()),
             supplementary = emptyList(),
         ),
         toolPrefix = "",
@@ -32,30 +49,30 @@ class GuideCompositionTest {
     )
 
     @Test
-    fun `embabel extends ddd merges reference files base-first`() {
+    fun `embabel extends bpmner and merges reference files base-first`() {
         val embabelDomain = DomainConfig(
             name = "Embabel",
             description = "agent framework",
             references = listOf("embabel-agent: core framework"),
             pronunciations = listOf("\"Embabel\" -> \"embaybel\""),
         )
-        val composition = GuideComposition(props("ddd", "references-embabel.yml", embabelDomain))
+        val composition = GuideComposition(props("bpmner", "references-embabel.yml", embabelDomain))
 
         assertEquals(
-            listOf("references-ddd.yml", "references-embabel.yml"),
+            listOf("references-bpmner.yml", "references-embabel.yml"),
             composition.referenceFiles(),
         )
     }
 
     @Test
-    fun `embabel extends ddd merges domain references and pronunciations`() {
+    fun `embabel extends bpmner and merges domain references and pronunciations`() {
         val embabelDomain = DomainConfig(
             name = "Embabel",
             description = "agent framework",
             references = listOf("embabel-agent: core framework"),
             pronunciations = listOf("\"Embabel\" -> \"embaybel\""),
         )
-        val domain = GuideComposition(props("ddd", "references-embabel.yml", embabelDomain)).effectiveDomain()
+        val domain = GuideComposition(props("bpmner", "references-embabel.yml", embabelDomain)).effectiveDomain()
 
         // child scalar fields are preserved
         assertEquals("Embabel", domain.name)
@@ -78,9 +95,9 @@ class GuideCompositionTest {
             references = listOf("Spring Modulith: x"),
             pronunciations = listOf("\"DDD\" -> \"dee-dee-dee\""),
         )
-        val composition = GuideComposition(props(extends = null, referencesFile = "references-ddd.yml", domain = dddDomain))
+        val composition = GuideComposition(props(extends = null, referencesFile = "references-bpmner.yml", domain = dddDomain))
 
-        assertEquals(listOf("references-ddd.yml"), composition.referenceFiles())
+        assertEquals(listOf("references-bpmner.yml"), composition.referenceFiles())
         val domain = composition.effectiveDomain()
         assertEquals(dddDomain.references, domain.references)
         assertEquals(dddDomain.pronunciations, domain.pronunciations)

@@ -2,7 +2,7 @@ name: lore
 
 services:
   neo4j:
-    image: neo4j:${NEO4J_VERSION:-2025.10.1-community-bullseye}
+    image: neo4j:${NEO4J_VERSION:-2026.10.2-community-trixie}
     container_name: lore-neo4j
     ports:
       - "${NEO4J_HTTP_PORT:-7474}:7474"   # HTTP
@@ -34,7 +34,7 @@ services:
   neo4j-init:
     profiles:
       - init
-    image: neo4j:${NEO4J_VERSION:-2025.10.1-community-bullseye}
+    image: neo4j:${NEO4J_VERSION:-2026.10.2-community-trixie}
     container_name: lore-neo4j-init
     depends_on:
       neo4j:

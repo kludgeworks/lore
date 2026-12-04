@@ -18,13 +18,12 @@ package com.embabel.guide.chat.security
 import com.embabel.guide.Neo4jPropertiesInitializer
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 /**
  * Regression test for MCP endpoint security configuration.
@@ -45,9 +44,14 @@ class McpSecurityTest {
     private lateinit var mockMvc: MockMvc
 
     @Test
-    fun `MCP SSE endpoint should be accessible without authentication`() {
-        mockMvc.perform(get("/sse"))
-            .andExpect(status().isOk)
+    fun `legacy MCP SSE path should not be blocked by security`() {
+        // The server uses the streamable-HTTP transport (embabel.agent.mcpserver protocol STREAMABLE),
+        // so /sse has no handler and 404 is expected. The path stays in SecurityConfig.mcpPatterns
+        // for clients that still probe it; what matters here is that security never answers 401/403.
+        val httpStatus = mockMvc.perform(get("/sse")).andReturn().response.status
+        assert(httpStatus != 401 && httpStatus != 403) {
+            "Legacy SSE path returned $httpStatus but expected not 401 or 403"
+        }
     }
 
     @Test
