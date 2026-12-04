@@ -115,7 +115,8 @@ guide:
       # Posts that can't be fetched (Medium blocks crawlers; others are gone), saved as Markdown from
       # the Wayback Machine with their source URL in the front matter: Nick Tune on subdomains and
       # gateway interchange contexts, Teiva Harsanyi on canonical data models, Tacta on a decade of
-      # DDD/CQRS/ES.
+      # DDD/CQRS/ES, Russ Miles on events-first design, Robert Basic on bounded contexts. The copies
+      # are local only (gitignored), so a new clone ingests none of them.
       directories:
         - docs/sources/ddd-modulith
 

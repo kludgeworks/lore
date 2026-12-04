@@ -27,6 +27,13 @@ embabel-agent-api/src/main/resources/mcp/**
 # config/application-pack-books.yml.
 docs/ingest/
 
+# Local copies of third-party pages that the packs list in `directories`. They are not ours to
+# publish, so they stay out of git; their front matter keeps the source URL. Only the Embabel posts
+# in docs/sources/embabel are committed.
+docs/sources/ddd-modulith/
+docs/sources/eu-law/*
+!docs/sources/eu-law/.gitkeep
+
 # Tool scratch dirs
 .serena/
 .workspace/
