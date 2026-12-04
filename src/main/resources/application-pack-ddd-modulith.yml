@@ -50,6 +50,37 @@ guide:
         # Tooling docs
         - https://www.archunit.org/userguide/html/000_Index.html
         - https://jqassistant.org/
+        # From tdonker/domain-driven-design-links (checked 2026-12-04). URLs are the final ones
+        # after redirects, so they match the URI the store records.
+        # Ton Donker's quote collections: what the canonical books say on each concept.
+        - https://raw.githubusercontent.com/tdonker/domain-driven-design-links/main/boundedcontextquotes.md
+        - https://raw.githubusercontent.com/tdonker/domain-driven-design-links/main/ubiquitouslanguagequotes.md
+        - https://raw.githubusercontent.com/tdonker/domain-driven-design-links/main/publishedlanguage.md
+        - https://raw.githubusercontent.com/tdonker/domain-driven-design-links/main/boundedcontextexamples.md
+        # Strategic design
+        - https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis
+        - https://vladikk.com/2018/01/21/bounded-contexts-vs-microservices/
+        - https://gorodinski.com/blog/2013/04/29/sub-domains-and-bounded-contexts-in-domain-driven-design-ddd/
+        - https://blog.avanscoperta.it/2021/04/22/about-team-topologies-and-context-mapping/
+        - https://raw.githubusercontent.com/ddd-crew/bounded-context-canvas/master/README.md
+        - https://yoan-thirion.gitbook.io/knowledge-base/software-architecture/ddd-re-distilled
+        # Tactical design
+        - https://martinfowler.com/bliki/AnemicDomainModel.html
+        - https://enterprisecraftsmanship.com/posts/entity-vs-value-object-the-ultimate-list-of-differences
+        - https://culttt.com/2014/04/30/difference-entities-value-objects
+        - http://blog.sapiensworks.com/post/2017/08/23/Handling-Business-Rules-DDD
+        # Introductions
+        - https://www.methodsandtools.com/archive/archive.php?id=97
+        - https://www.domainlanguage.com/wp-content/uploads/2016/04/GettingStartedWithDDDWhenSurroundedByLegacySystemsV1.pdf
+        # Events across contexts
+        - https://www.confluent.io/blog/microservices-apache-kafka-domain-driven-design/
+
+      # Posts that can't be fetched (Medium blocks crawlers; others are gone), saved as Markdown from
+      # the Wayback Machine with their source URL in the front matter: Nick Tune on subdomains and
+      # gateway interchange contexts, Teiva Harsanyi on canonical data models, Tacta on a decade of
+      # DDD/CQRS/ES.
+      directories:
+        - docs/sources/ddd-modulith
 
       # Everything listed here is shallow-cloned and ingested whole. Only list repos whose prose is
       # worth embedding; large library or source-only repos belong in references-ddd-modulith.yml,
