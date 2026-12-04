@@ -62,3 +62,9 @@
 - fqn: com.embabel.guide.references.PinnedGitHubRepository
   url: https://github.com/embabel/dice.git
   description: dice — example Embabel application.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/embabel/ragbot.git
+  description: >
+    ragbot — example Embabel RAG chatbot. Browse-only: its data/ folder (a book and
+    government reports used as sample content) made 700 junk chunks when it was ingested.

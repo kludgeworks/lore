@@ -76,6 +76,11 @@ cyp "SHOW INDEXES YIELD name, type WHERE type <> 'LOOKUP'
 
 echo "Neo4j store wiped."
 
+# guide.directories ingests everything under .workspace/repos, and clones are never pruned, so a
+# repository dropped from the config would still be ingested. Start from clones of the current config.
+echo "Removing cloned repositories (.workspace/repos); they are re-cloned from the config..."
+rm -rf .workspace/repos
+
 GUIDE_PROFILE="${GUIDE_PROFILE:-user}"
 export SPRING_PROFILES_ACTIVE="local,${GUIDE_PROFILE}"
 export NEO4J_URI="${NEO4J_URI:-bolt://localhost:${NEO4J_BOLT_PORT}}"

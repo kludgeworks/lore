@@ -114,7 +114,7 @@ guide:
     - url: https://github.com/odrotbohm/cqrs-spring-modulith.git
     # from embabel config
     - url: https://github.com/embabel/shepherd.git
-    - url: https://github.com/embabel/ragbot.git
+    # ragbot is browse-only (references-*.yml): its data/ folder is sample content, not docs.
     - url: https://github.com/embabel/embabel-agent-examples.git
 
 

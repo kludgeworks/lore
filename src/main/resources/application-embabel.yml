@@ -55,5 +55,5 @@ guide:
   # (latest usage is the point). Pin with `tag:` if/when they start releasing.
   repositories:
     - url: https://github.com/embabel/shepherd.git
-    - url: https://github.com/embabel/ragbot.git
+    # ragbot is browse-only (references-*.yml): its data/ folder is sample content, not docs.
     - url: https://github.com/embabel/embabel-agent-examples.git

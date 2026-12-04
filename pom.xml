@@ -27,6 +27,12 @@
     </properties>
 
     <dependencies>
+        <!-- HtmlBoilerplateMapper; jsoup also arrives via Tika, but is declared because we use it directly -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.22.1</version>
+        </dependency>
 
         <!-- Main Dependencies -->
         <dependency>

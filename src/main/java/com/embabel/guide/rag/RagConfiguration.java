@@ -79,7 +79,7 @@ class RagConfiguration {
         for (FetchRoute route : guideProperties.getFetchRoutes()) {
             routes.add(new Pair<>(route.getPattern(), route.buildFetcher()));
         }
-        return new TikaHierarchicalContentReader(new RoutingContentFetcher(http, routes));
+        return new TikaHierarchicalContentReader(new RoutingContentFetcher(http, routes), new HtmlBoilerplateMapper());
     }
 
     /**
