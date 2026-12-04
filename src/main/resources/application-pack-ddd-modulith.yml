@@ -76,6 +76,41 @@ guide:
         - https://www.domainlanguage.com/wp-content/uploads/2016/04/GettingStartedWithDDDWhenSurroundedByLegacySystemsV1.pdf
         # Events across contexts
         - https://www.confluent.io/blog/microservices-apache-kafka-domain-driven-design/
+        # From heynickc/awesome-ddd (checked 2026-12-04).
+        # ddd-crew cheat sheets and canvases (CC BY-SA 4.0), as raw Markdown like the bounded-context
+        # canvas above: listed as URLs, not repositories, so a store that already has this pack picks
+        # them up without re-ingesting it.
+        - https://raw.githubusercontent.com/ddd-crew/context-mapping/main/README.md
+        - https://raw.githubusercontent.com/ddd-crew/ddd-starter-modelling-process/main/README.md
+        - https://raw.githubusercontent.com/ddd-crew/core-domain-charts/main/README.md
+        - https://raw.githubusercontent.com/ddd-crew/core-domain-charts/main/examples/first-to-market-core.md
+        - https://raw.githubusercontent.com/ddd-crew/core-domain-charts/main/examples/pioneers-run-experiments.md
+        - https://raw.githubusercontent.com/ddd-crew/aggregate-design-canvas/main/README.md
+        - https://raw.githubusercontent.com/ddd-crew/eventstorming-glossary-cheat-sheet/main/README.md
+        - https://verraes.net/2021/09/what-is-domain-driven-design-ddd/
+        # Cosmic Python (Architecture Patterns with Python, free online): repository, unit of work,
+        # aggregates, domain events, message bus, commands, CQRS. Python, but the patterns carry over.
+        # The Django and CSV appendices are left out as Python-specific.
+        - https://www.cosmicpython.com/book/introduction
+        - https://www.cosmicpython.com/book/part1
+        - https://www.cosmicpython.com/book/chapter_01_domain_model
+        - https://www.cosmicpython.com/book/chapter_02_repository
+        - https://www.cosmicpython.com/book/chapter_03_abstractions
+        - https://www.cosmicpython.com/book/chapter_04_service_layer
+        - https://www.cosmicpython.com/book/chapter_05_high_gear_low_gear
+        - https://www.cosmicpython.com/book/chapter_06_uow
+        - https://www.cosmicpython.com/book/chapter_07_aggregate
+        - https://www.cosmicpython.com/book/part2
+        - https://www.cosmicpython.com/book/chapter_08_events_and_message_bus
+        - https://www.cosmicpython.com/book/chapter_09_all_messagebus
+        - https://www.cosmicpython.com/book/chapter_10_commands
+        - https://www.cosmicpython.com/book/chapter_11_external_events
+        - https://www.cosmicpython.com/book/chapter_12_cqrs
+        - https://www.cosmicpython.com/book/chapter_13_dependency_injection
+        - https://www.cosmicpython.com/book/epilogue_1_how_to_get_there_from_here
+        - https://www.cosmicpython.com/book/appendix_ds1_table
+        - https://www.cosmicpython.com/book/appendix_project_structure
+        - https://www.cosmicpython.com/book/appendix_validation
 
       # Posts that can't be fetched (Medium blocks crawlers; others are gone), saved as Markdown from
       # the Wayback Machine with their source URL in the front matter: Nick Tune on subdomains and
