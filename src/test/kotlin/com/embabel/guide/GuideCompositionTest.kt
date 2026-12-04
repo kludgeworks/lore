@@ -62,4 +62,13 @@ class GuideCompositionTest {
         val shared = owners.filterValues { it.size > 1 }
         assertTrue(shared.isEmpty()) { "URLs in more than one pack: $shared" }
     }
+
+    @Test
+    fun `eulaw is spring, ddd-modulith and eu-law`() {
+        val (composition, _) = compositionFor("eulaw")
+        assertEquals(setOf("spring", "ddd-modulith", "eu-law"), composition.packs().keys)
+        assertEquals("EU law", composition.effectiveDomain().name)
+        assertTrue("https://op.europa.eu/en/web/eu-vocabularies/cdm" in composition.urls())
+        assertTrue(composition.urls().none { it.startsWith("https://docs.embabel.com") }) { "no Embabel content" }
+    }
 }

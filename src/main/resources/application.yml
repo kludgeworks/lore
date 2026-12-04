@@ -23,6 +23,7 @@ spring:
     # SPRING_PROFILES_ACTIVE=local,<app>. Groups may only be declared here, not in profile files.
     group:
       bpmner: pack-spring, pack-ddd-modulith, pack-embabel, pack-bpmn
+      eulaw: pack-spring, pack-ddd-modulith, pack-eu-law
   ai:
     mcp:
       server:

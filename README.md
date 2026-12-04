@@ -54,10 +54,12 @@ Lore composes its knowledge bases from reusable **packs**, combined into **apps*
 | `ddd-modulith` | DDD, Sliced Onion, Spring Modulith, jMolecules, ArchUnit      | `application-pack-ddd-modulith.yml`, `references-ddd-modulith.yml` |
 | `embabel`      | Embabel docs, blogs, framework and example repos              | `application-pack-embabel.yml`, `references-embabel.yml` |
 | `bpmn`         | ELK, GLSP and build-rule repos (browse only)                  | `application-pack-bpmn.yml`, `references-bpmn.yml` |
+| `eu-law`       | EU legislation formats and data: Formex, Cellar, ELI, AKN4EU  | `application-pack-eu-law.yml` |
 
 | App      | Packs                                    | Run with |
 |----------|------------------------------------------|----------|
 | `bpmner` | spring, ddd-modulith, embabel, bpmn      | `SPRING_PROFILES_ACTIVE=local,bpmner` |
+| `eulaw`  | spring, ddd-modulith, eu-law             | `SPRING_PROFILES_ACTIVE=local,eulaw` |
 
 - **A pack** is a profile file that writes only under `guide.packs.<name>`: `urls` to ingest,
   `repositories` to clone and ingest, `directories`, a `references-file` for the `repo_` browse tools,
@@ -65,7 +67,8 @@ Lore composes its knowledge bases from reusable **packs**, combined into **apps*
   so each pack owning its own key is what lets several packs combine. A URL belongs to one pack.
 - **An app** is a profile group in `application.yml` that lists its packs, plus
   `application-<app>.yml` with only the app's `guide.domain` name, description and tool guidance.
-  Adding an app is configuration only: a group line and an app file.
+  Adding an app is configuration only: a group line and an app file. To serve two apps at once, run
+  one Lore per app on different ports (`SERVER_PORT=1338`); they share the store.
 
 All apps share the single Neo4j `neo4j` database (Neo4j Community supports only one):
 
