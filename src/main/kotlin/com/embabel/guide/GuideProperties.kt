@@ -64,7 +64,6 @@ data class RepositoryConfig(
  * @param reloadContentOnStartup whether to reload RAG content on startup
  * @param chunkerConfig          chunker configuration for RAG ingestion
  * @param domain                 the app's name, description and tool guidance (see [DomainConfig])
- * @param directories            optional extra local directories to ingest (full tree): absolute, `~/...` or relative to user.dir
  * @param packs                  the active packs, keyed by pack name (see [PackConfig])
  */
 @Validated
@@ -75,7 +74,6 @@ data class GuideProperties(
     @NestedConfigurationProperty val domain: DomainConfig,
     @DefaultValue("")
     val toolPrefix: String,
-    val directories: List<String>?,
     val fetchRoutes: List<FetchRoute> = emptyList(),
     val packs: Map<String, PackConfig> = emptyMap(),
 ) {

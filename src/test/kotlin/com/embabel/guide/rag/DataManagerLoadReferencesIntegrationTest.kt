@@ -38,7 +38,7 @@ import org.springframework.test.context.TestPropertySource
 @ImportAutoConfiguration(exclude = [McpClientAutoConfiguration::class])
 @TestPropertySource(
     properties = [
-        "guide.directories[0]=./src/test/resources/sample-repo-for-ingestion"
+        "guide.packs.test.directories[0]=./src/test/resources/sample-repo-for-ingestion"
     ]
 )
 class DataManagerLoadReferencesIntegrationTest {
@@ -47,8 +47,9 @@ class DataManagerLoadReferencesIntegrationTest {
     private lateinit var dataManager: DataManager
 
     @Test
-    fun `loadReferences ingests configured directory and returns structured result`() {
-        val result = dataManager.loadReferences()
+    fun `loadPacks ingests a pack's directory and tags its chunks`() {
+        // The startup runner or a reused container may already hold the pack, so ingest it explicitly.
+        val result = dataManager.loadPacks(listOf("test"))
 
         // Verify structured result
         assertTrue(result.failedUrls().isEmpty(), "No URLs configured so none should fail")
@@ -71,5 +72,9 @@ class DataManagerLoadReferencesIntegrationTest {
             chunkCount >= 1,
             "Expected at least one chunk after ingesting; got chunkCount=$chunkCount"
         )
+
+        // Every chunk is tagged with the pack that owns its directory
+        assertTrue(dataManager.chunkCount("test") >= 1, "chunks are tagged with their pack, 'test'")
+        assertTrue(dataManager.missingPacks().isEmpty(), "the test pack is no longer missing")
     }
 }

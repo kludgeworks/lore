@@ -26,8 +26,8 @@ public class IngestionRunner implements ApplicationRunner {
     private int serverPort;
 
     /**
-     * Re-ingest even when the store is already populated. Default false so ingestion runs only on the
-     * first startup (empty store). Note: directory ingestion is not idempotent — forcing a reload
+     * Re-ingest every active pack even when it is already in the store. Default false, so a pack is
+     * ingested only when it has no chunks yet. Note: directory ingestion is not idempotent — forcing a reload
      * against a non-empty store duplicates directory-sourced content, so clear the store first.
      */
     @Value("${guide.force-reload:false}")
@@ -39,22 +39,20 @@ public class IngestionRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        int existingElements = dataManager.getStats().getContentElementCount();
-        if (existingElements > 0 && !forceReload) {
-            logger.info(
-                    "IngestionRunner: store already populated ({} content elements); skipping startup "
-                            + "ingestion. Set guide.force-reload=true (after clearing the store) to re-ingest.",
-                    existingElements);
+        if (forceReload) {
+            logger.info("IngestionRunner: force-reload set; ingesting every active pack");
+            printSummary(dataManager.loadPacks(dataManager.activePacks()), dataManager.getStats());
             return;
         }
-
-        logger.info("IngestionRunner: starting ingestion (existing elements={}, force-reload={})",
-                existingElements, forceReload);
-
-        var result = dataManager.loadReferences();
-
-        var stats = dataManager.getStats();
-        printSummary(result, stats);
+        var missing = dataManager.missingPacks();
+        if (missing.isEmpty()) {
+            logger.info("IngestionRunner: every active pack is already in the store; skipping startup "
+                    + "ingestion. Set guide.force-reload=true (after clearing the store) to re-ingest.");
+            return;
+        }
+        logger.info("IngestionRunner: ingesting packs with no chunks yet: {}", missing);
+        var result = dataManager.loadPacks(missing);
+        printSummary(result, dataManager.getStats());
     }
 
     private void printSummary(IngestionResult result, ContentElementRepositoryInfo stats) {

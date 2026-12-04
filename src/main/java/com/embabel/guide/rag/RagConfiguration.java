@@ -31,6 +31,7 @@ import com.embabel.agent.rag.graph.GraphObjectManagerStore;
 import com.embabel.agent.rag.graph.GraphRagStore;
 import com.embabel.agent.rag.graph.GraphRagServiceProperties;
 import com.embabel.common.ai.model.EmbeddingService;
+import com.embabel.guide.GuideComposition;
 import com.embabel.guide.GuideProperties;
 import org.drivine.manager.GraphObjectManager;
 import org.drivine.manager.PersistenceManager;
@@ -59,8 +60,8 @@ import java.util.Properties;
 class RagConfiguration {
 
     @Bean
-    ChunkTransformer chunkTransformer() {
-        return ChunkTransformer.NO_OP;
+    ChunkTransformer chunkTransformer(GuideComposition guideComposition) {
+        return new PackChunkTransformer(guideComposition);
     }
 
     @Bean
@@ -86,7 +87,7 @@ class RagConfiguration {
      * Bean name stays {@code drivineStore}: {@link #transactionalProxyCreator()} targets it by name.
      *
      * <p>Filtered vector searches over-fetch by {@code embabel.agent.rag.graph.filtered-search-over-fetch}
-     * (default 5) before applying the property filter, so a narrow filter such as the version filter
+     * (default 5) before applying the property filter, so a narrow filter such as the pack filter
      * is not starved by nearest neighbours it then discards.
      */
     @Bean

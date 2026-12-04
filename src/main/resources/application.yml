@@ -42,11 +42,11 @@ management:
 
 guide:
 
-  # If true, the IngestionRunner is active on startup. It only ingests when the store is empty, so
-  # ingestion runs once on first startup and is skipped on subsequent restarts.
+  # If true, the IngestionRunner is active on startup. It ingests each active pack that has no chunks
+  # in the store yet, so a pack is ingested once and a new app only adds the packs it is missing.
   reload-content-on-startup: true
 
-  # Force re-ingestion even when the store is already populated. Directory ingestion is not
+  # Re-ingest every active pack even when it is already in the store. Directory ingestion is not
   # idempotent, so clear the store before enabling this or directory content will be duplicated.
   force-reload: false
 
@@ -78,11 +78,6 @@ guide:
   # (registered in RagConfiguration), which walks per-author monthly RSS
   # archives to retrieve articles aged out of the main feed.
   fetch-routes: []
-
-  # Local directories to ingest (full tree). Paths are absolute or relative to working directory.
-  # Cloned repositories land in .workspace/repos automatically — add personal checkouts here sparingly.
-  directories:
-    - .workspace/repos
 
   # Web pages, repositories and code-browsing references come from packs (guide.packs, one
   # application-pack-<name>.yml each). Repositories: use `tag:` to pin a library to a release;

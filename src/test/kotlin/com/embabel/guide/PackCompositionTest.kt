@@ -39,7 +39,6 @@ class PackCompositionTest {
                 chunkerConfig = null,
                 domain = DomainConfig(name = "Test", description = "test", references = listOf("own")),
                 toolPrefix = "",
-                directories = null,
                 packs = packsFor("pack-test-a", "pack-test-b"),
             ),
         )
@@ -47,8 +46,29 @@ class PackCompositionTest {
             listOf("https://example.com/a1", "https://example.com/shared", "https://example.com/b1"),
             composition.urls(),
         )
-        assertEquals(listOf("https://github.com/example/b.git"), composition.repositories().map { it.url })
+        assertEquals(listOf(composition.repositoryDirectory("test-b")), composition.directories("test-b"))
         assertEquals(listOf("references-test.yml"), composition.referenceFiles())
         assertTrue("A: first pack" in composition.effectiveDomain().references)
+    }
+
+    @Test
+    fun `packOf finds the pack that lists a URL or holds a file`() {
+        val composition = GuideComposition(
+            GuideProperties(
+                reloadContentOnStartup = false,
+                chunkerConfig = null,
+                domain = DomainConfig(name = "Test", description = "test"),
+                toolPrefix = "",
+                packs = mapOf(
+                    "a" to PackConfig(urls = listOf("https://example.com/guide/"), directories = listOf("/data/a")),
+                    "b" to PackConfig(repositories = listOf(RepositoryConfig(url = "https://github.com/x/y.git"))),
+                ),
+            ),
+        )
+        assertEquals("a", composition.packOf("https://example.com/guide"))
+        assertEquals("a", composition.packOf("file:///data/a/docs/readme.md"))
+        assertEquals("b", composition.packOf("file://" + composition.repositoryDirectory("b") + "/y/README.md"))
+        assertEquals(null, composition.packOf("https://example.com/other"))
+        assertEquals(null, composition.packOf("file:///data/ab/readme.md"))
     }
 }

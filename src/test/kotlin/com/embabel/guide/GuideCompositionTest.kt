@@ -42,8 +42,8 @@ class GuideCompositionTest {
             listOf("references-bpmn.yml", "references-ddd-modulith.yml", "references-embabel.yml", "references-spring.yml"),
             composition.referenceFiles(),
         )
-        assertTrue(composition.repositories().any { it.url.endsWith("/library.git") })
-        assertTrue(composition.repositories().any { it.url.endsWith("/shepherd.git") })
+        assertTrue(composition.packs().getValue("ddd-modulith").repositories.any { it.url.endsWith("/library.git") })
+        assertTrue(composition.packs().getValue("embabel").repositories.any { it.url.endsWith("/shepherd.git") })
     }
 
     @Test

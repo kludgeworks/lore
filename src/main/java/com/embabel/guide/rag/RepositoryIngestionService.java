@@ -19,15 +19,14 @@ import com.embabel.guide.RepositoryConfig;
 public class RepositoryIngestionService {
 
     private static final Logger logger = LoggerFactory.getLogger(RepositoryIngestionService.class);
-    private static final String WORKSPACE_DIR = ".workspace/repos";
-
     /**
-     * Clones the given repositories into the local workspace.
-     * 
+     * Clones the given repositories into a directory, one subdirectory per repository.
+     *
      * @param repositories List of RepositoryConfig to clone
+     * @param directory    where to clone them, e.g. {@code .workspace/repos/<pack>}
      */
-    public void cloneRepositories(List<RepositoryConfig> repositories) {
-        File workspace = new File(WORKSPACE_DIR);
+    public void cloneRepositories(List<RepositoryConfig> repositories, String directory) {
+        File workspace = new File(directory);
         if (!workspace.exists()) {
             workspace.mkdirs();
         }

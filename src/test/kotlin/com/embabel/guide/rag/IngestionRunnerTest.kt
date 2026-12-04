@@ -12,12 +12,12 @@ import java.time.Duration
 class IngestionRunnerTest {
 
     private val dataManager = mock(DataManager::class.java)
-    private val emptyStore = ContentElementRepositoryInfoImpl(0, 0, 0, false, true)
 
     private fun failure(source: String, reason: String = "test error") =
         IngestionFailure(source, reason)
 
     private fun createRunner(port: Int = 1337): IngestionRunner {
+        `when`(dataManager.missingPacks()).thenReturn(listOf("test"))
         val runner = IngestionRunner(dataManager)
         val field = IngestionRunner::class.java.getDeclaredField("serverPort")
         field.isAccessible = true
@@ -26,20 +26,20 @@ class IngestionRunnerTest {
     }
 
     @Test
-    fun `run calls loadReferences and getStats`() {
+    fun `run ingests the missing packs and reports stats`() {
         val result = IngestionResult(
             listOf("http://example.com"), emptyList(),
             emptyList(), emptyList(), emptyList(),
             Duration.ofSeconds(10)
         )
-        `when`(dataManager.loadReferences()).thenReturn(result)
-        `when`(dataManager.getStats()).thenReturn(emptyStore, ContentElementRepositoryInfoImpl(5, 2, 10, false, true))
+        `when`(dataManager.loadPacks(listOf("test"))).thenReturn(result)
+        `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(5, 2, 10, false, true))
 
         val runner = createRunner()
         runner.run(DefaultApplicationArguments())
 
-        verify(dataManager).loadReferences()
-        verify(dataManager, times(2)).getStats()
+        verify(dataManager).loadPacks(listOf("test"))
+        verify(dataManager).getStats()
     }
 
     @Test
@@ -50,7 +50,7 @@ class IngestionRunnerTest {
             emptyList(), emptyList(), emptyList(),
             Duration.ofSeconds(30)
         )
-        `when`(dataManager.loadReferences()).thenReturn(result)
+        `when`(dataManager.loadPacks(listOf("test"))).thenReturn(result)
         `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(0, 0, 0, false, true))
 
         val output = captureStdout {
@@ -73,8 +73,8 @@ class IngestionRunnerTest {
             emptyList(),
             Duration.ofMinutes(5)
         )
-        `when`(dataManager.loadReferences()).thenReturn(result)
-        `when`(dataManager.getStats()).thenReturn(emptyStore, ContentElementRepositoryInfoImpl(100, 10, 200, false, true))
+        `when`(dataManager.loadPacks(listOf("test"))).thenReturn(result)
+        `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(100, 10, 200, false, true))
 
         val output = captureStdout {
             createRunner().run(DefaultApplicationArguments())
@@ -94,8 +94,8 @@ class IngestionRunnerTest {
             listOf(failure("/home/user/repo -> README.md", "Parse error: invalid encoding")),
             Duration.ofSeconds(20)
         )
-        `when`(dataManager.loadReferences()).thenReturn(result)
-        `when`(dataManager.getStats()).thenReturn(emptyStore, ContentElementRepositoryInfoImpl(50, 5, 100, false, true))
+        `when`(dataManager.loadPacks(listOf("test"))).thenReturn(result)
+        `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(50, 5, 100, false, true))
 
         val output = captureStdout {
             createRunner().run(DefaultApplicationArguments())
@@ -113,7 +113,7 @@ class IngestionRunnerTest {
             emptyList(), emptyList(), emptyList(),
             Duration.ofSeconds(1)
         )
-        `when`(dataManager.loadReferences()).thenReturn(result)
+        `when`(dataManager.loadPacks(listOf("test"))).thenReturn(result)
         `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(0, 0, 0, false, true))
 
         val output = captureStdout {
@@ -129,8 +129,8 @@ class IngestionRunnerTest {
             emptyList(), emptyList(),
             emptyList(), emptyList(), emptyList(), Duration.ZERO
         )
-        `when`(dataManager.loadReferences()).thenReturn(result)
-        `when`(dataManager.getStats()).thenReturn(emptyStore, ContentElementRepositoryInfoImpl(42, 7, 100, false, true))
+        `when`(dataManager.loadPacks(listOf("test"))).thenReturn(result)
+        `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(42, 7, 100, false, true))
 
         val output = captureStdout {
             createRunner().run(DefaultApplicationArguments())
@@ -147,7 +147,7 @@ class IngestionRunnerTest {
             emptyList(), emptyList(),
             emptyList(), emptyList(), emptyList(), Duration.ZERO
         )
-        `when`(dataManager.loadReferences()).thenReturn(result)
+        `when`(dataManager.loadPacks(listOf("test"))).thenReturn(result)
         `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(0, 0, 0, false, true))
 
         val output = captureStdout {
@@ -165,7 +165,7 @@ class IngestionRunnerTest {
             emptyList(), emptyList(), emptyList(),
             Duration.ofSeconds(45)
         )
-        `when`(dataManager.loadReferences()).thenReturn(result)
+        `when`(dataManager.loadPacks(listOf("test"))).thenReturn(result)
         `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(0, 0, 0, false, true))
 
         val output = captureStdout {
@@ -182,7 +182,7 @@ class IngestionRunnerTest {
             emptyList(), emptyList(), emptyList(),
             Duration.ofSeconds(125)
         )
-        `when`(dataManager.loadReferences()).thenReturn(result)
+        `when`(dataManager.loadPacks(listOf("test"))).thenReturn(result)
         `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(0, 0, 0, false, true))
 
         val output = captureStdout {
@@ -202,5 +202,15 @@ class IngestionRunnerTest {
             System.setOut(original)
         }
         return baos.toString()
+    }
+}
+
+class IngestionRunnerSkipTest {
+    @Test
+    fun `run skips ingestion when every pack is in the store`() {
+        val dataManager = mock(DataManager::class.java)
+        `when`(dataManager.missingPacks()).thenReturn(emptyList())
+        IngestionRunner(dataManager).run(DefaultApplicationArguments())
+        verify(dataManager, never()).loadPacks(anyList())
     }
 }

@@ -9,19 +9,23 @@ import com.embabel.agent.rag.store.ChunkingContentElementRepository;
 import com.embabel.agent.rag.store.ContentElementRepositoryInfo;
 import com.embabel.agent.tools.file.FileTools;
 import com.embabel.guide.GuideComposition;
-import com.embabel.guide.GuideProperties;
-import com.embabel.guide.RepositoryConfig;
+import com.embabel.guide.PackConfig;
 import com.google.common.collect.Iterables;
+import org.drivine.manager.PersistenceManager;
+import org.drivine.query.QuerySpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -37,13 +41,13 @@ import java.util.concurrent.Semaphore;
 public class DataManager {
 
     private final Logger logger = LoggerFactory.getLogger(DataManager.class);
-    private final GuideProperties guideProperties;
     private final List<LlmReference> references;
     private final ChunkingContentElementRepository store;
 
     private final HierarchicalContentReader hierarchicalContentReader;
     private final RepositoryIngestionService repositoryIngestionService;
     private final GuideComposition guideComposition;
+    private final PersistenceManager persistenceManager;
 
     // Refresh only snapshots
     private final ContentRefreshPolicy contentRefreshPolicy = UrlSpecificContentRefreshPolicy.containingAny(
@@ -52,16 +56,16 @@ public class DataManager {
 
     public DataManager(
             ChunkingContentElementRepository store,
-            GuideProperties guideProperties,
             GuideComposition guideComposition,
             HierarchicalContentReader hierarchicalContentReader,
-            RepositoryIngestionService repositoryIngestionService
+            RepositoryIngestionService repositoryIngestionService,
+            @Qualifier("neo") PersistenceManager persistenceManager
     ) {
         this.store = store;
-        this.guideProperties = guideProperties;
         this.hierarchicalContentReader = hierarchicalContentReader;
         this.repositoryIngestionService = repositoryIngestionService;
         this.guideComposition = guideComposition;
+        this.persistenceManager = persistenceManager;
         this.references = loadReferences(guideComposition);
         store.provision();
         // Ingestion on startup is now handled by IngestionRunner (ApplicationRunner)
@@ -190,59 +194,100 @@ public class DataManager {
     }
 
     /**
-     * Load all referenced URLs and directories from configuration.
-     * Each item is ingested independently -- a single failure never prevents
-     * the remaining items from being processed.
+     * The number of chunks tagged with a pack.
+     */
+    public long chunkCount(String pack) {
+        return persistenceManager.getOne(
+                QuerySpecification.withStatement(
+                                "MATCH (c:Chunk) WHERE c.`metadata." + PackChunkTransformer.PACK + "` = $pack "
+                                        + "RETURN count(c) AS n")
+                        .bind(Map.of("pack", pack))
+                        .transform(Long.class));
+    }
+
+    /**
+     * The active packs, in name order.
+     */
+    public List<String> activePacks() {
+        return List.copyOf(guideComposition.packs().keySet());
+    }
+
+    /**
+     * The active packs that have no chunks in the store yet, in name order.
+     */
+    public List<String> missingPacks() {
+        return guideComposition.packs().keySet().stream()
+                .filter(pack -> chunkCount(pack) == 0)
+                .toList();
+    }
+
+    /**
+     * Ingest every active pack that has no chunks yet. URL ingestion skips pages already stored, but
+     * directory ingestion is not idempotent, so a pack that is already in the store is left alone.
      *
      * @return structured result with loaded/failed URLs and directories (with reasons)
      */
     public IngestionResult loadReferences() {
+        return loadPacks(missingPacks());
+    }
+
+    /**
+     * Ingest the given packs: clone each pack's repositories into its own directory, then load its
+     * URLs and directories. Each item is ingested independently -- a single failure never prevents
+     * the remaining items from being processed.
+     *
+     * @param packs names of active packs
+     * @return structured result with loaded/failed URLs and directories (with reasons)
+     */
+    public IngestionResult loadPacks(Collection<String> packs) {
         var start = Instant.now();
         var loadedUrls = new ArrayList<String>();
         var failedUrls = new ArrayList<IngestionFailure>();
         var ingestedDirs = new ArrayList<String>();
         var failedDirs = new ArrayList<IngestionFailure>();
         var failedDocuments = new ArrayList<IngestionFailure>();
+        var active = guideComposition.packs();
 
-        List<RepositoryConfig> repos = guideComposition.repositories();
-        if (repos != null && !repos.isEmpty()) {
-            logger.info("Cloning {} repositories...", repos.size());
-            repositoryIngestionService.cloneRepositories(repos);
-        }
-
-        for (var url : guideComposition.urls()) {
-            try {
-                logger.info("⏳ Loading URL: {}...", url);
-                ingestPage(url);
-                logger.info("✅ Loaded URL: {}", url);
-                loadedUrls.add(url);
-            } catch (Throwable t) {
-                logger.error("❌ Failure loading URL {}: {}", url, t.getMessage(), t);
-                failedUrls.add(IngestionFailure.fromException(url, t));
+        for (String pack : packs) {
+            PackConfig config = active.get(pack);
+            if (config == null) {
+                logger.warn("Pack {} is not active; skipping", pack);
+                continue;
             }
-        }
-        logger.info("Loaded {}/{} URLs successfully ({} failed)",
-                loadedUrls.size(), guideComposition.urls().size(), failedUrls.size());
+            logger.info("📦 Ingesting pack {}...", pack);
+            if (!config.getRepositories().isEmpty()) {
+                logger.info("Cloning {} repositories for pack {}...", config.getRepositories().size(), pack);
+                repositoryIngestionService.cloneRepositories(
+                        config.getRepositories(), guideComposition.repositoryDirectory(pack));
+            }
 
-        List<String> dirs = guideComposition.directories();
-        if (dirs != null && !dirs.isEmpty()) {
-            for (String dir : dirs) {
+            for (var url : config.getUrls()) {
                 try {
-                    String absolutePath = guideProperties.resolvePath(dir);
-                    logger.info("⏳ Ingesting directory: {}...", absolutePath);
-                    ingestDirectory(absolutePath, failedDocuments);
-                    logger.info("✅ Ingested directory: {}", absolutePath);
-                    ingestedDirs.add(absolutePath);
+                    logger.info("⏳ Loading URL: {}...", url);
+                    ingestPage(url);
+                    logger.info("✅ Loaded URL: {}", url);
+                    loadedUrls.add(url);
+                } catch (Throwable t) {
+                    logger.error("❌ Failure loading URL {}: {}", url, t.getMessage(), t);
+                    failedUrls.add(IngestionFailure.fromException(url, t));
+                }
+            }
+
+            for (String dir : guideComposition.directories(pack)) {
+                try {
+                    logger.info("⏳ Ingesting directory: {}...", dir);
+                    ingestDirectory(dir, failedDocuments);
+                    logger.info("✅ Ingested directory: {}", dir);
+                    ingestedDirs.add(dir);
                 } catch (Throwable t) {
                     logger.error("❌ Failure ingesting directory {}: {}", dir, t.getMessage(), t);
                     failedDirs.add(IngestionFailure.fromException(dir, t));
                 }
             }
-            logger.info("Ingested {}/{} directories ({} dir failures, {} document failures)",
-                    ingestedDirs.size(), dirs.size(), failedDirs.size(), failedDocuments.size());
-        } else {
-            logger.info("No directories configured for ingestion (guide.directories empty or not set)");
         }
+        logger.info("Ingested packs {}: {} URLs ({} failed), {} directories ({} failed, {} document failures)",
+                packs, loadedUrls.size(), failedUrls.size(), ingestedDirs.size(), failedDirs.size(),
+                failedDocuments.size());
 
         return new IngestionResult(loadedUrls, failedUrls, ingestedDirs, failedDirs,
                 failedDocuments, Duration.between(start, Instant.now()));
