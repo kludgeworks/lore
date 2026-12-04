@@ -43,12 +43,8 @@ Run just these:
 | Test class | Type | What it covers |
 |---|---|---|
 | `GuidePropertiesPathResolutionTest` | Unit | Path resolution (`~/`, absolute, relative) |
-| `HubApiControllerTest` | Integration | Hub REST API (register, login, sessions, JWT) |
-| `HubServiceTest` | Integration | User registration validation |
-| `DrivineGuideUserRepositoryTest` | Integration | Neo4j user repository (Drivine) |
-| `GuideUserRepositoryDefaultImplTest` | Integration | Neo4j user repository (GraphView) |
-| `GuideUserServiceTest` | Integration | Anonymous web user service |
-| `McpSecurityTest` | Integration | MCP endpoints are publicly accessible |
+| `GuideCompositionTest` | Unit | `guide.extends` chain: reference files and domain references |
+| `GuidePropertiesBindingTest` | Unit | `application.yml` binds to `GuideProperties` (chunker config) |
 
 ## Using local Neo4j (faster iteration)
 

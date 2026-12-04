@@ -1,6 +1,5 @@
 package com.embabel.guide.rag;
 
-import com.embabel.agent.api.identity.User;
 import com.embabel.agent.api.reference.LlmReference;
 import com.embabel.agent.api.reference.LlmReferenceProviders;
 import com.embabel.agent.rag.ingestion.*;
@@ -16,7 +15,6 @@ import com.google.common.collect.Iterables;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -103,12 +101,6 @@ public class DataManager {
     @NonNull
     public List<LlmReference> referencesForAllUsers() {
         return Collections.unmodifiableList(references);
-    }
-
-    @NonNull
-    public List<LlmReference> referencesForUser(@Nullable User user) {
-        // Presently we have no user-specific references
-        return referencesForAllUsers();
     }
 
     public void provisionDatabase() {

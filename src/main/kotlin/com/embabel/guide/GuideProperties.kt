@@ -3,7 +3,6 @@ package com.embabel.guide
 import com.embabel.agent.rag.ingestion.ContentChunker
 import com.embabel.agent.rag.ingestion.FetchRoute
 import com.embabel.common.util.StringTransformer
-import com.embabel.hub.integrations.LlmProvider
 import jakarta.validation.constraints.NotBlank
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.NestedConfigurationProperty
@@ -22,18 +21,13 @@ data class ContentConfig(
 }
 
 /**
- * Per-profile branding/voice for the system prompt.
- *
- * Injected into the prompt template model (see ChatActions.buildTemplateModel) so that
- * guide_system.jinja and its includes describe the active knowledge base (Embabel, DDD, ...)
- * instead of hard-coding a single domain.
+ * Describes the active knowledge base to MCP clients: the docs tool description and the
+ * `guide://about` resource.
  *
  * @param name          short name of the domain, e.g. "Embabel" or "Domain-Driven Design & Spring Modulith"
  * @param description    short descriptor, e.g. "a powerful agent framework for the JVM"
  * @param references     bullet points describing the key references/tools available for this domain
- * @param toolGuidance   optional guidance on how to use the docs_/git_ tools for this domain
- * @param pronunciations optional TTS pronunciation rules for domain-specific terms,
- *                       each entry a free-text rule such as `"Embabel" -> "embaybel"`
+ * @param toolGuidance   optional guidance on how to use the docs_ and repo_ tools for this domain
  */
 data class DomainConfig(
     @field:NotBlank(message = "domain.name must not be blank")
@@ -42,7 +36,6 @@ data class DomainConfig(
     val description: String,
     val references: List<String> = emptyList(),
     val toolGuidance: String? = null,
-    val pronunciations: List<String> = emptyList(),
 )
 
 /**
@@ -59,28 +52,22 @@ data class RepositoryConfig(
  * Configuration properties for the Guide application.
  *
  * @param reloadContentOnStartup whether to reload RAG content on startup
- * @param defaultPersona         name of the default persona to use
- * @param defaultProvider        which LLM provider to use for server-side defaults; auto-detected from env vars if not set
  * @param chunkerConfig          chunker configuration for RAG ingestion
  * @param referencesFile         YML files containing LLM references such as GitHub repositories and classpath info
  * @param content                content source configuration (web pages to ingest)
  * @param directories            optional list of local directory paths to ingest (full tree); resolved like projectsPath
- * @param toolGroups             toolGroups, such as "web", that are allowed
  */
 @Validated
 @ConfigurationProperties(prefix = "guide")
 data class GuideProperties(
     val reloadContentOnStartup: Boolean,
-    @field:NotBlank(message = "defaultPersona must not be blank")
-    val defaultPersona: String,
-    val defaultProvider: LlmProvider? = null,
     @NestedConfigurationProperty val chunkerConfig: ContentChunker.Config?,
     @DefaultValue("references.yml")
     @field:NotBlank(message = "referencesFile must not be blank")
     val referencesFile: String,
     /**
      * Optional base profile this profile extends (e.g. embabel extends ddd). The child inherits the
-     * base's reference tool files and domain references/pronunciations (capability + branding only);
+     * base's reference tool files and domain references (capability + branding only);
      * it does NOT inherit the ingested corpus (content/repositories), database, or scalar domain
      * fields. Resolved by [GuideComposition].
      */
@@ -91,7 +78,6 @@ data class GuideProperties(
     val toolPrefix: String,
     val directories: List<String>?,
     val repositories: List<RepositoryConfig> = emptyList(),
-    val toolGroups: Set<String>,
     val fetchRoutes: List<FetchRoute> = emptyList(),
 ) {
 

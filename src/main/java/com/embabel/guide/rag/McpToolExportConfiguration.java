@@ -30,14 +30,4 @@ class McpToolExportConfiguration {
                 properties.toolNamingStrategy()
         );
     }
-
-    @Bean
-    McpToolExport referenceTools(
-            DataManager dataManager,
-            GuideProperties properties) {
-        return McpToolExport.fromLlmReferences(
-                dataManager.referencesForAllUsers(),
-                properties.toolNamingStrategy()
-        );
-    }
 }

@@ -54,10 +54,7 @@ fi
 # Deleting only ContentElement is not enough once the embedding model changes: the vector
 # indexes are created with IF NOT EXISTS, so an index built at the old dimension survives and
 # silently rejects vectors of the new size. Changing the embedding model also invalidates every
-# stored embedding, including the chat store's, so a partial wipe leaves the store inconsistent.
-#
-# This deletes chat history, personas and user accounts as well. Everything except user accounts
-# is re-seeded on startup; you will need to register again.
+# stored embedding, so a partial wipe leaves the store inconsistent.
 NEO4J_USER="${NEO4J_USERNAME:-neo4j}"
 NEO4J_PASS="${NEO4J_PASSWORD:-brahmsian}"
 cyp() { docker exec -i lore-neo4j cypher-shell -u "$NEO4J_USER" -p "$NEO4J_PASS" --format plain "$@"; }

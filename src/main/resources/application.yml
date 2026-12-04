@@ -14,9 +14,6 @@ spring:
     async:
       # Force SSE connections to timeout after 5 minutes to reap abandoned connections
       request-timeout: 300000
-  # Force web application type (needed because Spring Shell is present)
-  main:
-    web-application-type: servlet
   output:
     ansi:
       enabled: always
@@ -42,9 +39,6 @@ management:
 
 guide:
 
-  cors:
-    allowed-origins: ${GUIDE_CORS_ALLOWED_ORIGINS:}
-
   # If true, the IngestionRunner is active on startup. It only ingests when the store is empty, so
   # ingestion runs once on first startup and is skipped on subsequent restarts.
   reload-content-on-startup: true
@@ -53,14 +47,8 @@ guide:
   # idempotent, so clear the store before enabling this or directory content will be duplicated.
   force-reload: false
 
-  # Change to any filename from /src/main/resources/prompts/persona,
-  # without the jina extension
-  # You can add your own persona files to that directory
-  default-persona: adaptive
-
-  # Branding/voice injected into the system prompt. Each profile overrides this
-  # (application-embabel.yml, application-bpmner.yml). Generic fallback when no
-  # profile-specific domain is set.
+  # Describes the knowledge base to MCP clients (docs tool description, guide://about). Each
+  # profile overrides this; this is the generic fallback.
   domain:
     name: this knowledge base
     description: the documentation and source it has been given
@@ -103,42 +91,16 @@ guide:
   # Kept empty in the base config — populate via profiles (e.g. application-embabel.yml).
   repositories: []
 
-  tool-groups:
-
-  email:
-    sendgrid-api-key: ${SENDGRID_API_KEY:}
-    from-email: ${SENDGRID_FROM_EMAIL:noreply@embabel.com}
-    frontend-url: ${FRONTEND_URL:http://localhost:3000}
-
-  oauth:
-    google:
-      client-id: ${GOOGLE_CLIENT_ID:}
-      client-secret: ${GOOGLE_CLIENT_SECRET:}
-      redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:3000/auth/callback/google}
-    github:
-      client-id: ${GITHUB_CLIENT_ID:}
-      client-secret: ${GITHUB_CLIENT_SECRET:}
-      redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:3000/auth/callback/github}
-
-
-# RAG Adapter Configuration (use "guide" to enable real Guide chatbot, "fake" for testing)
-rag:
-  adapter:
-    type: guide
-
 embabel:
-  chat:
-    store:
-      title-after-message-count: 6
-
   models:
     # Local ONNX embedding model (no API key needed). Must match `model-name` under
-    # agent.platform.models.onnx.embeddings below — both RAG and the chat store resolve
-    # the default embedding service by this name.
+    # agent.platform.models.onnx.embeddings below — RAG resolves the default embedding
+    # service by this name.
     default-embedding-model: gte-base-512
 
-    # Fake LLM — real models are resolved per-user via BYOK (UserLlmResolver)
-    default-llm: setup-required
+    # Lore never calls an LLM, but the Embabel platform won't start without one registered:
+    # NoLlmConfiguration registers this placeholder, which throws if anything calls it.
+    default-llm: no-llm
 
   agent:
 
@@ -201,12 +163,6 @@ logging:
     org.drivine: WARN
     org.drivine.manager: DEBUG
     org.drivine.transaction: WARN
-    # Chat store debugging
-    com.embabel.chat.store: DEBUG
-    # WebSocket and Chat logging
-    org.springframework.web.socket: INFO
-    org.springframework.messaging: INFO
-    com.embabel.guide.chat: DEBUG
 
 # Data-source below is used when the 'neo4j' profile is active (default)
 

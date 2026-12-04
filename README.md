@@ -4,13 +4,12 @@
 ![Spring](https://img.shields.io/badge/spring-%236DB33F.svg?style=for-the-badge&logo=spring&logoColor=white)
 ![Apache Tomcat](https://img.shields.io/badge/apache%20tomcat-%23F8DC75.svg?style=for-the-badge&logo=apache-tomcat&logoColor=black)
 ![Apache Maven](https://img.shields.io/badge/Apache%20Maven-C71A36?style=for-the-badge&logo=Apache%20Maven&logoColor=white)
-![ChatGPT](https://img.shields.io/badge/chatGPT-74aa9c?style=for-the-badge&logo=openai&logoColor=white)
 ![JSON](https://img.shields.io/badge/JSON-000?logo=json&logoColor=fff)
 ![GitHub Actions](https://img.shields.io/badge/github%20actions-%232671E5.svg?style=for-the-badge&logo=githubactions&logoColor=white)
 ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
 ![IntelliJ IDEA](https://img.shields.io/badge/IntelliJIDEA-000000.svg?style=for-the-badge&logo=intellij-idea&logoColor=white)
 
-# Lore : Chat and MCP Server
+# Lore: an MCP knowledge server
 
 <img src="https://github.com/embabel/embabel-agent/blob/main/embabel-agent-api/images/315px-Meister_der_Weltenchronik_001.jpg?raw=true" width="180">
 
@@ -19,56 +18,38 @@ up-to-the-minute API information. It ships several knowledge bases selected by p
 Agent Framework and a Domain-Driven Design / Spring Modulith reference (see
 [Knowledge base profiles](#knowledge-base-profiles)).
 
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=hY6ZFMIJdd4" target="_blank">
-    <img src="./guide-demo.png" alt="The Voice, The Word, and The Wheel" width="700">
-  </a>
-</p>
-
-This is exposed in two ways:
-
-- Via a chat server (WebSocket/STOMP) for custom front-ends
-- Via spring shell
-- Via an MCP server for integration with Claude Desktop, Claude Code and
-  other MCP clients
-
-**Blog:** [The Voice, The Word, and The Wheel](https://medium.com/embabel/the-voice-the-word-and-the-wheel-d6e2ef2ab26e) — adding voice interaction (TTS/STT) to the Guide with Deepgram, a narrator agent, and natural-language commands.
-
-> **Note:** The chat server and Spring Shell conflict with each other. By default, the chat server is enabled. To use
-> Spring Shell instead, uncomment the relevant lines in `pom.xml`.
+Lore serves this to MCP clients (Claude Desktop, Claude Code, Codex, Cursor and others) over
+streamable HTTP at `/mcp`: `docs_` tools search the ingested content, and `repo_` tools browse
+reference repositories. Lore calls no LLM itself; it embeds content locally with an ONNX model.
 
 ## Quickstart
 
-Requires **Docker** running, **JDK 26** (`mise install` — see [Prerequisites](#prerequisites)), and an
-**Anthropic API key**. The Spring Boot app starts Neo4j itself via `spring-boot-docker-compose` (the
-default `neo4j` service in `compose.yaml`), so there is no separate `docker compose` step.
+Requires **Docker** running and **JDK 26** (`mise install`; see [Prerequisites](#prerequisites)).
+No LLM API key is needed. The Spring Boot app starts Neo4j itself via `spring-boot-docker-compose`
+(the `neo4j` service in `compose.yaml`), so there is no separate `docker compose` step.
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-
-# Auto-starts Neo4j, ingests the DDD knowledge base on startup, then serves on :1337.
-SPRING_PROFILES_ACTIVE=local,ddd ./mvnw spring-boot:run
+# Auto-starts Neo4j, ingests the bpmner knowledge base if the store is empty, then serves on :1337.
+SPRING_PROFILES_ACTIVE=local,bpmner ./mvnw spring-boot:run
 ```
 
 - **`local`** turns on the managed Neo4j container
-  (`spring.docker.compose.lifecycle-management=start-only` — Neo4j starts on boot and is left running
+  (`spring.docker.compose.lifecycle-management=start-only`: Neo4j starts on boot and is left running
   when the app stops).
-- **`ddd`** selects the knowledge base (use `embabel` for the Embabel one).
-- **`ANTHROPIC_API_KEY`** is auto-detected (via `embabel-agent-anthropic-autoconfigure`); swap in
-  `OPENAI_API_KEY` / `MISTRAL_API_KEY` / `DEEPSEEK_API_KEY` for another provider.
-- Content ingests on startup by default (`guide.reload-content-on-startup=true`); set
-  `GUIDE_RELOADCONTENTONSTARTUP=false` on later runs to skip re-ingestion and start faster.
+- **`bpmner`** selects the knowledge base (use `embabel` for the Embabel one).
+- Content is ingested on startup only when the store is empty; set `guide.force-reload=true` to
+  ingest again.
 
-The app serves on `http://localhost:1337` — chat WebSocket at `/ws`, MCP (streamable HTTP) at `/mcp`. On the first
-run, watch for the `INGESTION COMPLETE` banner. Stop with `Ctrl+C`; Neo4j keeps running (stop it with
+The app serves MCP (streamable HTTP) on `http://localhost:1337/mcp`. On the first run, watch for the
+`INGESTION COMPLETE` banner. Stop with `Ctrl+C`; Neo4j keeps running (stop it with
 `docker compose down`).
 
 ## Knowledge base profiles
 
 Guide ships more than one curated knowledge base, selected by Spring profile via the
 `GUIDE_PROFILE` environment variable. Each profile has its own ingested content, reference tools, and
-system-prompt branding (`guide.domain`), so the chatbot introduces itself appropriately for the active
-domain.
+description (`guide.domain`), which MCP clients see in the docs tool description and the
+`guide://about` resource.
 
 | Profile   | `GUIDE_PROFILE` | Content                                                  | Config files |
 |-----------|-----------------|----------------------------------------------------------|--------------|
@@ -79,11 +60,10 @@ All profiles share the single Neo4j `neo4j` database — Neo4j Community support
 switch profiles by re-ingesting (per-profile isolated databases would require Neo4j Enterprise).
 
 The `embabel` profile **extends** `bpmner` (`guide.extends: bpmner`, resolved by `GuideComposition`): it
-inherits the DDD reference tools and domain branding — so the Embabel assistant presents itself as
-built on Spring/DDD — while keeping its own ingested content. The `bpmner` profile is standalone.
+inherits the DDD reference tools and domain references while keeping its own ingested content. The `bpmner` profile is standalone.
 
-Branding for each profile lives in its `guide.domain` block (name, description, key references,
-tool guidance, and TTS pronunciations); the base fallback is in `application.yml`. To add curated
+Branding for each profile lives in its `guide.domain` block (name, description, key references
+and tool guidance); the base fallback is in `application.yml`. To add curated
 resources to a profile, edit `guide.content.supplementary` (articles/docs), `guide.repositories`
 (repos to clone + ingest), or the profile's `references-*.yml` (lazy code-browsing tools).
 
@@ -133,9 +113,6 @@ disagree, every profile switch wipes and re-clones the repository.
   `mise install`, or point `JAVA_HOME` at a JDK 26 yourself. The Maven wrapper (`./mvnw`) and the
   committed `.mvn/jvm.config` (Error Prone `--add-exports`) mean no further build setup is needed.
 - **Docker** — for Neo4j, the default graph backend.
-- **An LLM provider key** — set one of `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, or
-  `DEEPSEEK_API_KEY` (hub/web deployments instead let each user bring their own key via
-  **Settings → Integrations**).
 
 ## Running the app
 
@@ -143,23 +120,21 @@ The ingest scripts are the simplest way to run locally — each one starts Neo4j
 clears it, ingests the selected profile's content on startup, and runs the app in the foreground:
 
 ```bash
-GUIDE_PROFILE=ddd ./scripts/fresh-ingest.sh      # wipe Neo4j content, then ingest + run
-GUIDE_PROFILE=ddd ./scripts/append-ingest.sh     # keep existing data, ingest new + run
+GUIDE_PROFILE=bpmner ./scripts/fresh-ingest.sh      # wipe Neo4j content, then ingest + run
+GUIDE_PROFILE=bpmner ./scripts/append-ingest.sh     # keep existing data, ingest new + run
 ```
 
-Set `GUIDE_PROFILE` to `embabel` or `ddd` (or your own `application-<name>.yml`); it can also live in
+Set `GUIDE_PROFILE` to `embabel` or `bpmner` (or your own `application-<name>.yml`); it can also live in
 a local `.env`. The scripts export `SPRING_PROFILES_ACTIVE=local,<profile>` and run
-`./mvnw spring-boot:run`. The server starts on `http://localhost:1337` — chat WebSocket at `/ws`,
-MCP (streamable HTTP) at `/mcp`, REST under `/api`. Watch for the `INGESTION COMPLETE` banner.
+`./mvnw spring-boot:run`. The server starts on `http://localhost:1337` with MCP (streamable HTTP) at `/mcp`
+and the data API under `/api/v1/data`. Watch for the `INGESTION COMPLETE` banner.
 
 To run **without** re-ingesting (serve the data already in Neo4j), start Neo4j and the app directly:
 
 ```bash
 docker compose up neo4j -d
-SPRING_PROFILES_ACTIVE=local,ddd ./mvnw spring-boot:run
+SPRING_PROFILES_ACTIVE=local,bpmner ./mvnw spring-boot:run
 ```
-
-Or run the whole stack (Neo4j + the Java app) in Docker — see [Docker](#docker) below.
 
 ## Loading data
 
@@ -169,11 +144,11 @@ curl -X POST http://localhost:1337/api/v1/data/load-references
 
 To see stats on data, make a GET request or browse to http://localhost:1337/api/v1/data/stats
 
-RAG content storage uses the `ChunkingContentElementRepository` interface from the `embabel-agent-rag-core` library. The default backend is Neo4j via `DrivineStore`. You can plug in other backends by providing a different `ChunkingContentElementRepository` bean.
+RAG content storage uses the `ChunkingContentElementRepository` interface from the `embabel-agent-rag-core` library. The default backend is Neo4j via `GraphObjectManagerStore`. You can plug in other backends by providing a different `ChunkingContentElementRepository` bean.
 
 ## Graph database
 
-The RAG vector store is **Neo4j**, accessed via `DrivineStore` (from `embabel-agent-rag-graph`).
+The RAG vector store is **Neo4j**, accessed via `GraphObjectManagerStore` (from `embabel-agent-rag-graph`).
 `RagConfiguration` wires it up at startup from `database.dataSources.neo` in
 `src/main/resources/application.yml`.
 
@@ -204,7 +179,7 @@ DETACH DELETE n
 
 Starting the server exposes the Lore MCP tools over **streamable HTTP** at
 `http://localhost:1337/mcp`. (Earlier versions served SSE on `/sse`; that transport has been
-retired and `/sse` now returns 403.)
+retired.)
 
 The server runs in **stateful** streamable-HTTP mode: it issues an `Mcp-Session-Id` on `initialize`
 that the client must echo on later requests. Most clients handle this transparently, but a few
@@ -227,7 +202,7 @@ Within the inspector UI, choose the **Streamable HTTP** transport and connect to
 The endpoint is `http://localhost:1337/mcp` (streamable HTTP, no auth on loopback). Two rules apply
 to every client:
 
-- **No trailing slash** — `POST /mcp/` returns 403; use `/mcp` exactly.
+- **No trailing slash**: use `/mcp` exactly; `/mcp/` is not the endpoint.
 - **Native vs. bridged** — clients with a solid streamable-HTTP implementation connect directly to
   the URL. Clients whose built-in client stalls on the stateful session handshake must bridge
   through `mcp-remote` with `--transport http-only`.
@@ -416,269 +391,28 @@ Config lives in `~/.gemini/config/mcp_config.json`:
 }
 ```
 
-## Writing a Client
+## Neo4j (Docker Compose)
 
-The backend supports any client via WebSocket (for real-time chat) and REST (for authentication).
-
-### WebSocket Chat API
-
-**Endpoint:** `ws://localhost:1337/ws`
-
-Uses STOMP protocol over WebSocket with SockJS fallback. Any STOMP client library works (e.g., `@stomp/stompjs` for
-JavaScript, `stomp.py` for Python).
-
-**Authentication:** Pass an optional JWT token as a query parameter:
-
-```
-ws://localhost:1337/ws?token=<JWT>
-```
-
-If no token is provided, an anonymous user is created automatically.
-
-#### STOMP Channels
-
-| Direction | Destination             | Purpose                       |
-|-----------|-------------------------|-------------------------------|
-| Subscribe | `/user/queue/messages`  | Receive chat responses        |
-| Subscribe | `/user/queue/status`    | Receive typing/status updates |
-| Publish   | `/app/chat.sendToJesse` | Send message to AI bot        |
-| Publish   | `/app/presence.ping`    | Keep-alive (send every 30s)   |
-
-#### Message Formats
-
-**Sending a message:**
-
-```json
-{
-  "body": "your message here"
-}
-```
-
-**Receiving a message:**
-
-```json
-{
-  "id": "550e8400-e29b-41d4-a716-446655440000",
-  "content": "response text",
-  "userId": "bot:jesse",
-  "userName": "Jesse",
-  "timestamp": "2025-12-16T10:30:00Z"
-}
-```
-
-**Receiving a status update:**
-
-```json
-{
-  "fromUserId": "bot:jesse",
-  "status": "typing"
-}
-```
-
-### REST API
-
-CORS is open (`*`), no special headers required beyond `Content-Type: application/json`.
-
-#### Authentication Endpoints
-
-**Register:**
-
-```
-POST /api/hub/register
-{
-  "userDisplayName": "Jane Doe",
-  "username": "jane",
-  "userEmail": "jane@example.com",
-  "password": "secret",
-  "passwordConfirmation": "secret"
-}
-```
-
-**Login:**
-
-```
-POST /api/hub/login
-{ "username": "jane", "password": "secret" }
-
-Response:
-{ "token": "eyJhbG...", "userId": "...", "username": "jane", ... }
-```
-
-**List Personas:**
-
-```
-GET /api/hub/personas
-```
-
-**Update Persona** (requires auth):
-
-```
-PUT /api/hub/persona/mine
-Authorization: Bearer <JWT>
-{ "persona": "persona_name" }
-```
-
-### Example: Minimal JavaScript Client
-
-```javascript
-import {Client} from '@stomp/stompjs';
-import SockJS from 'sockjs-client';
-
-const client = new Client({
-    webSocketFactory: () => new SockJS('http://localhost:1337/ws'),
-    onConnect: () => {
-        // Subscribe to responses
-        client.subscribe('/user/queue/messages', (frame) => {
-            const message = JSON.parse(frame.body);
-            console.log('Received:', message.content);
-        });
-
-        // Send a message
-        client.publish({
-            destination: '/app/chat.sendToJesse',
-            body: JSON.stringify({body: 'Hello!'})
-        });
-    }
-});
-
-client.activate();
-```
-
-## Docker
-
-### Start (Docker Compose)
-
-Start `neo4j` + `guide` (the Java application):
-
-```bash
-docker compose --profile java up --build -d
-```
-
-#### Docker Build Details
-
-The Dockerfile uses a multi-stage build that compiles the application from source inside the container. This means:
-
-- ✅ Works from a fresh clone (no Java/Maven installation required locally)
-- ✅ Only Docker is needed to build and run
-- ⚠️ First build takes ~2-3 minutes (Maven compilation inside Docker)
-
-The build process:
-1. Stage 1: Uses `maven:3.9.9-eclipse-temurin-21` to compile the application
-2. Stage 2: Uses lightweight `eclipse-temurin:21-jre-jammy` runtime image with the compiled JAR
-
-This approach ensures consistency across environments and simplifies onboarding for new contributors.
-
-#### Running Neo4j only (for local Java development)
-
-If you're running the Java application locally (e.g., from your IDE), you can start only Neo4j:
-
-```bash
-COMPOSE_PROFILES= docker compose up -d
-```
-
-Or equivalently:
+`compose.yaml` runs only Neo4j. The app starts it itself under the `local` profile; to start it by hand:
 
 ```bash
 docker compose up neo4j -d
 ```
 
-This is useful during development when you want faster iteration with your local Java process.
-
-#### Port conflicts
-
-If port `1337` is already in use (for example, the `chatbot` app is running), override the exposed port:
-
-```bash
-GUIDE_PORT=1338 docker compose --profile java up --build -d
-```
-
-This maps container port `1337` → host port `1338`, so the MCP endpoint becomes:
-
-- `http://localhost:1338/mcp`
-
-#### Compose config overrides
-
-Docker Compose supports environment variable overrides. You can set them inline (shown below) or put them in a local
-`.env` file next to `compose.yaml` (Docker Compose auto-loads it).
-
-- **`GUIDE_PORT`**: override host port mapping (default `1337`)
-- **`OPENAI_API_KEY`**: required for LLM calls
-- **`NEO4J_VERSION` / `NEO4J_USERNAME` / `NEO4J_PASSWORD`**: Neo4j settings (optional)
-- **`DISCORD_TOKEN`**: optional, to enable the Discord bot
-
-#### LLM API key
-
-For local/MCP use, the `guide` container needs at least one LLM provider key. Supported providers (in auto-detection order): `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`.
-
-For hub/web deployments, no server-side key is needed — users bring their own via **Settings → Integrations**.
-
-1. **Create a `.env` file** next to `compose.yaml`:
-
-```bash
-OPENAI_API_KEY=sk-your-key-here
-```
-
-2. **Or pass it inline**:
-
-```bash
-OPENAI_API_KEY=sk-... docker compose --profile java up --build -d
-```
-
-#### Verify MCP
-
-```bash
-PORT=${GUIDE_PORT:-1337}
-curl -i --max-time 5 -X POST "http://localhost:${PORT}/mcp" \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
-```
-
-You should get a `200` with an `Mcp-Session-Id` response header.
-
-#### Stop
-
-```bash
-docker compose --profile java down --remove-orphans
-```
-
-### Environment Variables
-
-| Variable           | Default                        | Description                                      |
-|--------------------|--------------------------------|--------------------------------------------------|
-| `COMPOSE_PROFILES` | `java`                         | Set to empty to run Neo4j only (no Java service) |
-| `NEO4J_VERSION`    | `2025.10.1-community-bullseye` | Neo4j Docker image tag                           |
-| `NEO4J_USERNAME`   | `neo4j`                        | Neo4j username                                   |
-| `NEO4J_PASSWORD`   | `brahmsian`                    | Neo4j password                                   |
-| `NEO4J_HTTP_PORT`  | `7474`                         | Neo4j HTTP port                                  |
-| `NEO4J_BOLT_PORT`  | `7687`                         | Neo4j Bolt port                                  |
-| `NEO4J_HTTPS_PORT` | `7473`                         | Neo4j HTTPS port                                 |
-| `OPENAI_API_KEY`   | (optional)                     | OpenAI API key (or any one provider key below)   |
-| `ANTHROPIC_API_KEY`| (optional)                     | Anthropic API key                                |
-| `MISTRAL_API_KEY`  | (optional)                     | Mistral API key                                  |
-| `DEEPSEEK_API_KEY` | (optional)                     | DeepSeek API key                                 |
-| `EMBABEL_KEY_SECRET`| (recommended)                 | AES key for BYOK key encryption (`openssl rand -base64 32`) |
-| `DISCORD_TOKEN`    | (optional)                     | Discord bot token                                |
-
-Example:
-
-```bash
-NEO4J_PASSWORD=mysecretpassword OPENAI_API_KEY=sk-... GUIDE_PORT=1338 docker compose --profile java up --build -d
-```
+| Variable          | Default                      | Description            |
+|-------------------|------------------------------|------------------------|
+| `NEO4J_VERSION`   | `2026.10.2-community-trixie` | Neo4j Docker image tag |
+| `NEO4J_USERNAME`  | `neo4j`                      | Neo4j username         |
+| `NEO4J_PASSWORD`  | `brahmsian`                  | Neo4j password         |
+| `NEO4J_HTTP_PORT` | `7474`                       | Neo4j HTTP port        |
+| `NEO4J_BOLT_PORT` | `7687`                       | Neo4j Bolt port        |
 
 ## Testing
 
 ### Prerequisites
 
-Tests require the following (plus **JDK 26** — see [Prerequisites](#prerequisites)):
-
-1. **LLM API Key**: Set at least one provider key in your environment before running tests:
-
-```bash
-export OPENAI_API_KEY=sk-your-key-here
-```
-
-2. **Neo4j**: See the [Local vs CI Testing](#local-vs-ci-testing) section below.
+Tests need **JDK 26** (see [Prerequisites](#prerequisites)) and Neo4j: see
+[Local vs CI Testing](#local-vs-ci-testing) below. No LLM API key is needed.
 
 ### Local vs CI Testing
 
@@ -702,7 +436,6 @@ docker compose up neo4j -d
 2. **Run tests with `USE_LOCAL_NEO4J=true`**:
 
 ```bash
-export OPENAI_API_KEY=sk-your-key-here
 USE_LOCAL_NEO4J=true ./mvnw test
 ```
 
@@ -722,12 +455,8 @@ Leave `USE_LOCAL_NEO4J` unset (the default). GitHub Actions uses Testcontainers 
 ./mvnw test
 ```
 
-All tests should pass, including:
-
-- Hub API controller tests
-- User service tests
-- Neo4j repository tests
-- **MCP Security regression tests** (verifies `/sse` and `/mcp` endpoints are not blocked by Spring Security)
+The suite covers configuration binding and profile composition, ingestion, and an integration test
+that ingests a directory into Neo4j.
 
 ## Miscellaneous
 

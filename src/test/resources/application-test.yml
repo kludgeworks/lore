@@ -13,18 +13,10 @@ test:
   neo4j:
     use-local: false
 
-OPENAI_API_KEY: test-fake-key
-ANTHROPIC_API_KEY: test-fake-key
-
 guide:
   references-file: references-test.yml
   content:
     manuals: []
-
-# Use fake RAG adapter in tests (avoids 2-minute timeout waiting for real chatbot)
-rag:
-  adapter:
-    type: fake
 
 # Drivine datasource configuration for tests
 database:

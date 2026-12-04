@@ -1,8 +1,7 @@
 guide:
   references-file: references-bpmner.yml
 
-  # Branding/voice for this profile. Consumed by the system prompt
-  # (guide_system.jinja / elements/references.jinja) via the template model.
+  # Describes this knowledge base to MCP clients (docs tool description, guide://about).
   # NOTE: This profile currently bundles both DDD/architecture and Embabel content
   # as a short-term fix (see ## hacky fix comments in supplementary/references).
   # A proper fix will add content inheritance to guide.extends so embabel and ddd
@@ -30,14 +29,6 @@ guide:
       framework, reference repositories and example applications: call
       repo_list first to see what is available, then repo_findFiles to locate a
       file and repo_readFile to read it.
-    pronunciations:
-      - '"Embabel" → "embaybel", "Embabel''s" → "Embaybel''s"'
-      - '"GOAP" → "göpe"'
-      - '"jMolecules" → "jay-molecules"'
-      - '"jQAssistant" → "jay-Q-assistant"'
-      - '"ArchUnit" → "arch-unit"'
-      - '"DDD" → "dee-dee-dee"'
-
   content:
     supplementary:
       # Embabel agent guide. docs.embabel.com keeps only a few versions live; keep this in step

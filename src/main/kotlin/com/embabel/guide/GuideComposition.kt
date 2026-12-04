@@ -14,8 +14,7 @@ import org.springframework.stereotype.Component
  *
  * Inheritance is **additive for the capability/branding layer only**:
  *  - reference tool files (`references-*.yml`)
- *  - `guide.domain.references` (system-prompt branding bullets)
- *  - `guide.domain.pronunciations` (TTS rules)
+ *  - `guide.domain.references` (bullets in the `guide://about` resource)
  *
  * It deliberately does NOT inherit the ingested corpus (`guide.content`, `guide.repositories`), the
  * Neo4j database, or the scalar domain fields (`name`, `description`, `toolGuidance`) — those stay
@@ -48,7 +47,7 @@ class GuideComposition(
     fun referenceFiles(): List<String> = chain.mapNotNull { it.referencesFile }.distinct()
 
     /**
-     * The active profile's domain, with `references` and `pronunciations` prepended from the extends
+     * The active profile's domain, with `references` prepended from the extends
      * chain (base first), de-duplicated. Scalar fields remain the active profile's own.
      */
     fun effectiveDomain(): DomainConfig = cachedDomain
@@ -57,11 +56,7 @@ class GuideComposition(
         val leaf = guideProperties.domain
         val bases = chain.dropLast(1) // everything but the active (leaf) profile
         val baseReferences = bases.flatMap { it.domain?.references ?: emptyList() }
-        val basePronunciations = bases.flatMap { it.domain?.pronunciations ?: emptyList() }
-        return leaf.copy(
-            references = (baseReferences + leaf.references).distinct(),
-            pronunciations = (basePronunciations + leaf.pronunciations).distinct(),
-        )
+        return leaf.copy(references = (baseReferences + leaf.references).distinct())
     }
 
     private fun resolveChain(): List<Layer> {

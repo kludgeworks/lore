@@ -21,7 +21,6 @@ import com.embabel.agent.spi.support.springai.SpringAiLlmService
 import com.embabel.common.ai.model.DefaultOptionsConverter
 import com.embabel.common.ai.model.EmbeddingService
 import com.embabel.common.ai.model.SpringAiEmbeddingService
-import com.embabel.hub.WelcomeGreeter
 import org.mockito.Mockito.mock
 import org.springframework.ai.chat.model.ChatModel
 import org.springframework.ai.document.Document
@@ -77,19 +76,6 @@ class GuideTestConfig {
         registeredEmbeddings = emptyList()
     )
 
-    /**
-     * No-op WelcomeGreeter for tests to avoid fire-and-forget coroutines
-     * that can interfere with transactional test rollback.
-     */
-    @Bean
-    @Primary
-    fun testWelcomeGreeter(): WelcomeGreeter {
-        return object : WelcomeGreeter {
-            override fun greetNewUser(guideUserId: String, webUserId: String, displayName: String) {
-                // No-op for tests
-            }
-        }
-    }
 }
 
 /**

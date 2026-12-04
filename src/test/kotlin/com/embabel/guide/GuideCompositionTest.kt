@@ -35,7 +35,6 @@ class GuideCompositionTest {
         domain: DomainConfig,
     ) = GuideProperties(
         reloadContentOnStartup = false,
-        defaultPersona = "adaptive",
         chunkerConfig = null,
         referencesFile = referencesFile,
         extends = extends,
@@ -45,7 +44,6 @@ class GuideCompositionTest {
         ),
         toolPrefix = "",
         directories = null,
-        toolGroups = emptySet(),
     )
 
     @Test
@@ -54,7 +52,6 @@ class GuideCompositionTest {
             name = "Embabel",
             description = "agent framework",
             references = listOf("embabel-agent: core framework"),
-            pronunciations = listOf("\"Embabel\" -> \"embaybel\""),
         )
         val composition = GuideComposition(props("bpmner", "references-embabel.yml", embabelDomain))
 
@@ -65,12 +62,11 @@ class GuideCompositionTest {
     }
 
     @Test
-    fun `embabel extends bpmner and merges domain references and pronunciations`() {
+    fun `embabel extends bpmner and merges domain references`() {
         val embabelDomain = DomainConfig(
             name = "Embabel",
             description = "agent framework",
             references = listOf("embabel-agent: core framework"),
-            pronunciations = listOf("\"Embabel\" -> \"embaybel\""),
         )
         val domain = GuideComposition(props("bpmner", "references-embabel.yml", embabelDomain)).effectiveDomain()
 
@@ -79,12 +75,8 @@ class GuideCompositionTest {
         // ddd foundation references are inherited, embabel's own retained
         assertTrue(domain.references.any { it.contains("Spring Modulith") }) { "should inherit ddd references: ${domain.references}" }
         assertTrue(domain.references.contains("embabel-agent: core framework")) { "should keep embabel references" }
-        // pronunciations merged: ddd (jMolecules) + embabel (embaybel)
-        assertTrue(domain.pronunciations.any { it.contains("jMolecules") }) { "should inherit ddd pronunciations: ${domain.pronunciations}" }
-        assertTrue(domain.pronunciations.any { it.contains("embaybel") }) { "should keep embabel pronunciations" }
         // no duplicates introduced
         assertEquals(domain.references.distinct(), domain.references)
-        assertEquals(domain.pronunciations.distinct(), domain.pronunciations)
     }
 
     @Test
@@ -93,14 +85,12 @@ class GuideCompositionTest {
             name = "Domain-Driven Design & Spring Modulith",
             description = "DDD",
             references = listOf("Spring Modulith: x"),
-            pronunciations = listOf("\"DDD\" -> \"dee-dee-dee\""),
         )
         val composition = GuideComposition(props(extends = null, referencesFile = "references-bpmner.yml", domain = dddDomain))
 
         assertEquals(listOf("references-bpmner.yml"), composition.referenceFiles())
         val domain = composition.effectiveDomain()
         assertEquals(dddDomain.references, domain.references)
-        assertEquals(dddDomain.pronunciations, domain.pronunciations)
         assertEquals("Domain-Driven Design & Spring Modulith", domain.name)
     }
 }

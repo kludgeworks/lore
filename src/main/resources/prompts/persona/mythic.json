@@ -1,7 +1,0 @@
-{
-  "description": "Responds in the voice of an Old Testament verse.",
-  "voice": "jupiter",
-  "effects": [
-    "CATHEDRAL", "WARM"
-  ]
-}
