@@ -37,8 +37,9 @@ SPRING_PROFILES_ACTIVE=local,bpmner ./mvnw spring-boot:run
   (`spring.docker.compose.lifecycle-management=start-only`: Neo4j starts on boot and is left running
   when the app stops).
 - **`bpmner`** selects the app, which turns on its packs.
-- On startup, Lore ingests each of the app's packs that is not in the store yet; set
-  `guide.force-reload=true` (after clearing the store) to ingest everything again.
+- On startup, Lore ingests each of the app's packs that is not in the store yet, and adds new URLs and
+  new files in their `directories` to packs that are. To refresh content already stored, run
+  `scripts/fresh-ingest.sh`.
 
 The app serves MCP (streamable HTTP) on `http://localhost:1337/mcp`. On the first run, watch for the
 `INGESTION COMPLETE` banner. Stop with `Ctrl+C`; Neo4j keeps running (stop it with
@@ -76,8 +77,11 @@ All apps share the single Neo4j `neo4j` database (Neo4j Community supports only 
   lists its URL, or whose directory holds its file. Each pack's repositories are cloned into
   `.workspace/repos/<pack>/`.
 - **At search**, the `docs_` tools only return chunks from the running app's packs.
-- **On startup**, Lore ingests each of the app's packs that has no chunks yet. Packs shared by several
-  apps, such as `spring`, are stored once, and switching apps needs no re-ingest.
+- **On startup**, Lore ingests each of the app's packs that has no chunks yet, and adds new URLs and
+  files to the others. Packs shared by several apps, such as `spring`, are stored once, and switching
+  apps needs no re-ingest.
+- Sources that can't be fetched (Medium blocks crawlers) can be saved as files under a pack's
+  `directories`, such as `docs/sources/embabel`.
 
 Spring manuals: Lore ingests one document per URL. When updating a manual, use its current table of
 contents to update the chapter URLs. A single-page edition needs only one entry.

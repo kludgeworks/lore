@@ -141,6 +141,10 @@ public class DataManager {
                         acquired = true;
                         var doc = (NavigableDocument) root;
                         docTitle = doc.getTitle();
+                        if (store.existsRootWithUri(doc.getUri())) {
+                            logger.debug("Skipping {}: already in the store", doc.getUri());
+                            return;
+                        }
                         logger.info("Parsed root: {} with {} descendants", docTitle,
                                 Iterables.size(doc.descendants()));
                         store.writeAndChunkDocument(doc);
@@ -224,8 +228,7 @@ public class DataManager {
     }
 
     /**
-     * Ingest every active pack that has no chunks yet. URL ingestion skips pages already stored, but
-     * directory ingestion is not idempotent, so a pack that is already in the store is left alone.
+     * Ingest every active pack that has no chunks yet.
      *
      * @return structured result with loaded/failed URLs and directories (with reasons)
      */
@@ -246,9 +249,9 @@ public class DataManager {
     }
 
     /**
-     * Ingest the URLs of packs that are already in the store, so URLs added to a pack's config are
-     * picked up. Pages already stored are skipped. Directories are left alone: their ingestion is
-     * not idempotent.
+     * Ingest what was added to packs that are already in the store: new URLs, and new files in the
+     * pack's own directories. Pages and files already stored are skipped; repositories are not
+     * re-cloned or re-read.
      *
      * @param packs names of active packs
      * @return structured result with loaded/failed URLs
@@ -293,7 +296,10 @@ public class DataManager {
                 }
             }
 
-            for (String dir : includeDirectories ? guideComposition.directories(pack) : List.<String>of()) {
+            // Packs already in the store re-check only their own directories: re-parsing every clone
+            // on each start would be slow. Files already stored are skipped either way.
+            var dirs = includeDirectories ? guideComposition.directories(pack) : guideComposition.ownDirectories(pack);
+            for (String dir : dirs) {
                 try {
                     logger.info("⏳ Ingesting directory: {}...", dir);
                     ingestDirectory(dir, failedDocuments);

@@ -47,8 +47,9 @@ guide:
   # in the store yet, so a pack is ingested once and a new app only adds the packs it is missing.
   reload-content-on-startup: true
 
-  # Re-ingest every active pack even when it is already in the store. Directory ingestion is not
-  # idempotent, so clear the store before enabling this or directory content will be duplicated.
+  # Fully re-check every active pack even when it is already in the store: update its clones and add
+  # anything not yet stored. Stored pages and files are skipped, so this never refreshes them; use
+  # scripts/fresh-ingest.sh for that.
   force-reload: false
 
   # Describes the knowledge base to MCP clients (docs tool description, guide://about). Each

@@ -26,9 +26,9 @@ public class IngestionRunner implements ApplicationRunner {
     private int serverPort;
 
     /**
-     * Re-ingest every active pack even when it is already in the store. Default false, so a pack is
-     * ingested only when it has no chunks yet. Note: directory ingestion is not idempotent — forcing a reload
-     * against a non-empty store duplicates directory-sourced content, so clear the store first.
+     * Fully re-check every active pack even when it is already in the store: update its clones and add
+     * anything not yet stored. Pages and files already stored are skipped, so this adds but never
+     * refreshes; use scripts/fresh-ingest.sh for that. Default false.
      */
     @Value("${guide.force-reload:false}")
     private boolean forceReload;
@@ -56,7 +56,7 @@ public class IngestionRunner implements ApplicationRunner {
         }
         if (missing.isEmpty()) {
             logger.info("IngestionRunner: every active pack is already in the store. Set "
-                    + "guide.force-reload=true (after clearing the store) to re-ingest everything.");
+                    + "guide.force-reload=true to re-check their repositories too.");
             return;
         }
         logger.info("IngestionRunner: ingesting packs with no chunks yet: {}", missing);
