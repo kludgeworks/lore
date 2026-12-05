@@ -21,7 +21,6 @@ import org.drivine.query.QuerySpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 
@@ -56,12 +55,13 @@ public class DataManager {
     private final PersistenceManager persistenceManager;
     private final SitePages sitePages;
 
-    // Refresh reads every page again and writes only those whose fingerprint changed; snapshots are
-    // always read again.
+    // A start reads a page that is new, a snapshot, or whose configured source changed. The scheduled
+    // refresh reads every page. Both write a page only when its fingerprint changed.
     private final ContentRefreshPolicy contentRefreshPolicy;
+    private final ContentRefreshPolicy refreshEveryPagePolicy;
 
-    /** Whether this start refreshes the stored pages and prunes those the packs no longer name. */
-    private final boolean refresh;
+    /** Startup ingestion and the scheduled refresh never run at the same time. */
+    private final java.util.concurrent.locks.ReentrantLock ingestionLock = new java.util.concurrent.locks.ReentrantLock();
 
     public DataManager(
             ChunkingContentElementRepository store,
@@ -69,12 +69,11 @@ public class DataManager {
             HierarchicalContentReader hierarchicalContentReader,
             RepositoryIngestionService repositoryIngestionService,
             @Qualifier("neo") PersistenceManager persistenceManager,
-            SitePages sitePages,
-            @Value("${guide.refresh:false}") boolean refresh
+            SitePages sitePages
     ) {
-        this.refresh = refresh;
-        this.contentRefreshPolicy = new FingerprintRefreshPolicy(
-                refresh, this::storedFingerprint, this::recordFingerprint, List.of("-SNAPSHOT"));
+        var states = new StoredPageStates();
+        this.contentRefreshPolicy = new FingerprintRefreshPolicy(false, states, List.of("-SNAPSHOT"));
+        this.refreshEveryPagePolicy = new FingerprintRefreshPolicy(true, states, List.of("-SNAPSHOT"));
         this.store = store;
         this.hierarchicalContentReader = hierarchicalContentReader;
         this.repositoryIngestionService = repositoryIngestionService;
@@ -202,9 +201,15 @@ public class DataManager {
      * @return true if the page was stored now, false if it was already in the store
      */
     public boolean ingestPage(String url) {
-        var root = contentRefreshPolicy.ingestUriIfNeeded(store, hierarchicalContentReader, url);
+        return ingestPage(url, contentRefreshPolicy);
+    }
+
+    private boolean ingestPage(String url, ContentRefreshPolicy policy) {
+        var root = policy.ingestUriIfNeeded(store, hierarchicalContentReader, url);
         if (root != null) {
-            recordFingerprint(root.getUri(), ContentFingerprint.INSTANCE.of(root));
+            var states = new StoredPageStates();
+            states.record(root.getUri(), new PageState(
+                    ContentFingerprint.INSTANCE.of(root), states.expectedSource(root.getUri())));
             logger.info("Ingested page: {} with {} descendants",
                     root.getTitle(),
                     Iterables.size(root.descendants())
@@ -215,19 +220,47 @@ public class DataManager {
         return false;
     }
 
-    private @org.jspecify.annotations.Nullable String storedFingerprint(String uri) {
-        return persistenceManager.maybeGetOne(
-                QuerySpecification.withStatement(
-                                "MATCH (d:ContentRoot {uri: $uri}) RETURN d.`" + ContentFingerprint.PROPERTY + "` AS f")
-                        .bind(Map.of("uri", uri))
-                        .transform(String.class));
-    }
+    /** The fingerprint and source of each stored page, as properties of its document node. */
+    private final class StoredPageStates implements PageStates {
 
-    private void recordFingerprint(String uri, String fingerprint) {
-        persistenceManager.execute(
-                QuerySpecification.withStatement(
-                                "MATCH (d:ContentRoot {uri: $uri}) SET d.`" + ContentFingerprint.PROPERTY + "` = $f")
-                        .bind(Map.of("uri", uri, "f", fingerprint)));
+        private @org.jspecify.annotations.Nullable String property(String uri, String property) {
+            return persistenceManager.maybeGetOne(
+                    QuerySpecification.withStatement(
+                                    "MATCH (d:ContentRoot {uri: $uri}) RETURN d.`" + property + "` AS p")
+                            .bind(Map.of("uri", uri))
+                            .transform(String.class));
+        }
+
+        @Override
+        public @org.jspecify.annotations.Nullable PageState stored(String uri) {
+            if (!store.existsRootWithUri(uri)) {
+                return null;
+            }
+            return new PageState(property(uri, ContentFingerprint.PROPERTY), property(uri, ContentFingerprint.SOURCE_PROPERTY));
+        }
+
+        @Override
+        public @org.jspecify.annotations.Nullable String expectedSource(String uri) {
+            for (SiteConfig site : guideComposition.sites()) {
+                if (site.getMarkdownSource() != null && site.ingests(uri)) {
+                    return MarkdownSiblingFetcher.sourceOf(java.net.URI.create(uri), site.getMarkdownSource()).toString();
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public void record(String uri, PageState state) {
+            var params = new java.util.HashMap<String, Object>();
+            params.put("uri", uri);
+            params.put("f", state.getFingerprint());
+            params.put("s", state.getSource());
+            persistenceManager.execute(
+                    QuerySpecification.withStatement(
+                                    "MATCH (d:ContentRoot {uri: $uri}) SET d.`" + ContentFingerprint.PROPERTY + "` = $f, "
+                                            + "d.`" + ContentFingerprint.SOURCE_PROPERTY + "` = $s")
+                            .bind(params));
+        }
     }
 
     /**
@@ -328,6 +361,64 @@ public class DataManager {
     }
 
     private IngestionResult loadPacks(Collection<String> packs, boolean includeDirectories) {
+        ingestionLock.lock();
+        try {
+            return loadPacksLocked(packs, includeDirectories);
+        } finally {
+            ingestionLock.unlock();
+        }
+    }
+
+    /**
+     * Reads every page of [packs] again, and writes those whose text changed: the scheduled refresh. It
+     * neither prunes (the config does not change while Lore runs) nor reads directories or repositories.
+     * When an ingestion runs, it does nothing.
+     *
+     * @return the pages written again, or empty when an ingestion was running
+     */
+    public java.util.Optional<IngestionResult> refreshPages(Collection<String> packs) {
+        if (!ingestionLock.tryLock()) {
+            logger.info("Refresh skipped: an ingestion is running");
+            return java.util.Optional.empty();
+        }
+        try {
+            var start = Instant.now();
+            var written = new ArrayList<String>();
+            var failed = new ArrayList<IngestionFailure>();
+            var active = guideComposition.packs();
+            for (String pack : packs) {
+                PackConfig config = active.get(pack);
+                if (config == null) {
+                    continue;
+                }
+                var urls = new ArrayList<>(config.getUrls());
+                for (SiteConfig site : config.getSites()) {
+                    try {
+                        urls.addAll(sitePages.pages(site));
+                    } catch (Throwable t) {
+                        failed.add(IngestionFailure.fromException(site.getSitemap(), t));
+                    }
+                }
+                for (var url : urls) {
+                    try {
+                        if (ingestPage(url, refreshEveryPagePolicy)) {
+                            written.add(url);
+                        }
+                    } catch (Throwable t) {
+                        logger.warn("Refresh of {} failed: {}", url, t.getMessage());
+                        failed.add(IngestionFailure.fromException(url, t));
+                    }
+                }
+            }
+            logger.info("Refreshed packs {}: {} pages written again ({} failed)", packs, written.size(), failed.size());
+            return java.util.Optional.of(new IngestionResult(written, failed, List.of(), List.of(), List.of(),
+                    Duration.between(start, Instant.now())));
+        } finally {
+            ingestionLock.unlock();
+        }
+    }
+
+    private IngestionResult loadPacksLocked(Collection<String> packs, boolean includeDirectories) {
         var start = Instant.now();
         var loadedUrls = new ArrayList<String>();
         var failedUrls = new ArrayList<IngestionFailure>();
@@ -364,7 +455,7 @@ public class DataManager {
                     sitemapFailed = true;
                 }
             }
-            if (refresh && !sitemapFailed) {
+            if (!sitemapFailed) {
                 var pruned = prune(pack, urls);
                 if (!pruned.isEmpty()) {
                     logger.info("Pruned {} pages from pack {}", pruned.size(), pack);

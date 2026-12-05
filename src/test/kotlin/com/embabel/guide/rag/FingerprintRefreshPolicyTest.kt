@@ -9,57 +9,87 @@ import com.embabel.agent.rag.store.ChunkingContentElementRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.`when`
 
 class FingerprintRefreshPolicyTest {
 
     private val url = "https://mise.jdx.dev/tasks/"
+    private val v1 = "https://raw.githubusercontent.com/jdx/mise/v1/docs/tasks/index.md"
+    private val v2 = "https://raw.githubusercontent.com/jdx/mise/v2/docs/tasks/index.md"
+    private val repository = mock(ChunkingContentElementRepository::class.java)
+
     private fun page(text: String) = SiteMarkdown.parse("# Tasks\n\n$text\n\n## File tasks {#file}\n\nScripts.\n", url)
+    private fun fingerprint(text: String) = ContentFingerprint.of(page(text))
 
-    private fun store(stored: Boolean): ChunkingContentElementRepository =
-        mock(ChunkingContentElementRepository::class.java).also {
-            `when`(it.existsRootWithUri(url)).thenReturn(stored)
+    /** A store of one page, [stored] or absent, whose config names [expected] as its source. */
+    private class States(var stored: PageState?, val expected: String?) : PageStates {
+        val recorded = mutableListOf<PageState>()
+        override fun stored(uri: String) = stored
+        override fun expectedSource(uri: String) = expected
+        override fun record(uri: String, state: PageState) {
+            recorded += state
+            stored = state
         }
+    }
 
-    private val recorded = mutableMapOf<String, String>()
-    private fun policy(refresh: Boolean, stored: String?) =
-        FingerprintRefreshPolicy(refresh, { stored }, { uri, f -> recorded[uri] = f }, listOf("-SNAPSHOT"))
+    private fun policy(refresh: Boolean, states: States) = FingerprintRefreshPolicy(refresh, states, listOf("-SNAPSHOT"))
 
     @Test
     fun `a fingerprint changes with the text, not with a new parse of the same text`() {
-        assertEquals(ContentFingerprint.of(page("Run them.")), ContentFingerprint.of(page("Run them.")))
-        assertNotEquals(ContentFingerprint.of(page("Run them.")), ContentFingerprint.of(page("Run them all.")))
+        assertEquals(fingerprint("Run them."), fingerprint("Run them."))
+        assertNotEquals(fingerprint("Run them."), fingerprint("Run them all."))
     }
 
     @Test
-    fun `without refresh, a stored page is not read again, and a new one is`() {
-        assertFalse(policy(refresh = false, stored = "x").shouldReread(store(stored = true), url))
-        assertTrue(policy(refresh = false, stored = null).shouldReread(store(stored = false), url))
+    fun `a start reads a new page, and not a stored one with the same source`() {
+        assertTrue(policy(false, States(null, v1)).shouldReread(repository, url))
+        assertFalse(policy(false, States(PageState(fingerprint("Run them."), v1), v1)).shouldReread(repository, url))
+        assertFalse(policy(false, States(PageState("x", null), null)).shouldReread(repository, "https://example.com/"))
     }
 
     @Test
-    fun `with refresh, a stored page is read again but written only when its text changed`() {
-        val unchanged = ContentFingerprint.of(page("Run them."))
-        val policy = policy(refresh = true, stored = unchanged)
+    fun `a start reads a page again when the config names a new source, as after a Renovate update`() {
+        val states = States(PageState(fingerprint("Run them."), v1), v2)
+        val policy = policy(false, states)
 
-        assertTrue(policy.shouldReread(store(stored = true), url))
-        assertFalse(policy.shouldRefreshDocument(store(stored = true), page("Run them.")))
-        assertTrue(policy.shouldRefreshDocument(store(stored = true), page("Run them all.")))
+        assertTrue(policy.shouldReread(repository, url))
+        // The text at the new tag is the same: the page is kept, and its new source recorded.
+        assertFalse(policy.shouldRefreshDocument(repository, page("Run them.")))
+        assertEquals(PageState(fingerprint("Run them."), v2), states.stored)
+        // The text changed: the page is written again.
+        states.stored = PageState(fingerprint("Run them."), v1)
+        assertTrue(policy.shouldRefreshDocument(repository, page("Run them all.")))
+    }
+
+    @Test
+    fun `the refresh reads every page, and writes only those whose text changed`() {
+        val states = States(PageState(fingerprint("Run them."), v1), v1)
+        val policy = policy(true, states)
+
+        assertTrue(policy.shouldReread(repository, url))
+        assertFalse(policy.shouldRefreshDocument(repository, page("Run them.")))
+        assertTrue(states.recorded.isEmpty()) { "nothing changed, so nothing is recorded" }
+        assertTrue(policy.shouldRefreshDocument(repository, page("Run them all.")))
     }
 
     @Test
     fun `a stored page without a fingerprint gets one, and is not written again`() {
-        val written = policy(refresh = true, stored = null).shouldRefreshDocument(store(stored = true), page("Run them."))
+        val states = States(PageState(null, null), v1)
 
-        assertFalse(written)
-        assertEquals(ContentFingerprint.of(page("Run them.")), recorded[url])
+        assertFalse(policy(true, states).shouldRefreshDocument(repository, page("Run them.")))
+        assertEquals(PageState(fingerprint("Run them."), v1), states.stored)
     }
 
     @Test
-    fun `a new page is written`() {
-        assertTrue(policy(refresh = true, stored = null).shouldRefreshDocument(store(stored = false), page("Run them.")))
+    fun `a new page and a snapshot page are written`() {
+        assertTrue(policy(false, States(null, null)).shouldRefreshDocument(repository, page("Run them.")))
+        val snapshot = SiteMarkdown.parse("# A\n\nB.\n", "https://example.com/1.0-SNAPSHOT/")
+        val states = States(PageState(ContentFingerprint.of(snapshot), null), null)
+        assertTrue(policy(false, states).shouldReread(repository, snapshot.uri))
+        assertTrue(policy(false, states).shouldRefreshDocument(repository, snapshot))
+        assertNull(States(null, null).stored(url))
     }
 }

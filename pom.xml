@@ -122,6 +122,12 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- Hibernate Validator: checks GuideProperties when Spring Boot binds it (see ValidCron). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
         <!-- Transaction Management -->
         <dependency>
             <groupId>org.springframework</groupId>

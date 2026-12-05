@@ -52,10 +52,11 @@ guide:
   # `mise run reingest` for that.
   force-reload: false
 
-  # Read every stored page again (`mise run start <app> --refresh`). A page is written again only when
-  # the fingerprint of its text changed, and the pages a pack no longer names are deleted. Without it,
-  # a start ingests only what is new.
-  refresh: false
+  # While Lore runs, read the pages of the active packs again on this schedule (a Spring cron: second,
+  # minute, hour, day, month, weekday), and write those whose text changed at its source. `-` turns it
+  # off. A change to the config, such as a release tag raised, takes effect at the next start instead.
+  refresh:
+    cron: "0 0 4 * * SUN"
 
   # Describes the knowledge base to MCP clients (docs tool description, guide://about). Each
   # profile overrides this; this is the generic fallback.

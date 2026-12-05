@@ -10,10 +10,12 @@ import com.embabel.agent.rag.ingestion.ContentChunker
 import com.embabel.agent.rag.ingestion.FetchRoute
 import com.embabel.common.util.StringTransformer
 import com.embabel.guide.rag.SiteConfig
+import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.NestedConfigurationProperty
 import org.springframework.boot.context.properties.bind.DefaultValue
+import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.validation.annotation.Validated
 import java.nio.file.Path
 
@@ -68,23 +70,37 @@ data class RepositoryConfig(
 )
 
 /**
+ * The scheduled refresh: while Lore runs, it reads the pages of the active packs again and writes those
+ * whose text changed at its source (see `ContentRefreshJob`).
+ *
+ * @param cron when the refresh runs: a Spring cron expression (second, minute, hour, day of month, month,
+ *             day of week), or `-` ([Scheduled.CRON_DISABLED]) for no refresh. Not set means no refresh.
+ */
+data class RefreshConfig(
+    @field:ValidCron
+    val cron: String = Scheduled.CRON_DISABLED,
+)
+
+/**
  * Configuration properties for the Guide application.
  *
  * @param reloadContentOnStartup whether to reload RAG content on startup
  * @param chunkerConfig          chunker configuration for RAG ingestion
  * @param domain                 the app's name, description and tool guidance (see [DomainConfig])
  * @param packs                  the active packs, keyed by pack name (see [PackConfig])
+ * @param refresh                the scheduled refresh of the stored pages (see [RefreshConfig])
  */
 @Validated
 @ConfigurationProperties(prefix = "guide")
 data class GuideProperties(
     val reloadContentOnStartup: Boolean,
     @NestedConfigurationProperty val chunkerConfig: ContentChunker.Config?,
-    @NestedConfigurationProperty val domain: DomainConfig,
+    @field:Valid @NestedConfigurationProperty val domain: DomainConfig,
     @DefaultValue("")
     val toolPrefix: String,
     val fetchRoutes: List<FetchRoute> = emptyList(),
     val packs: Map<String, PackConfig> = emptyMap(),
+    @field:Valid @NestedConfigurationProperty val refresh: RefreshConfig = RefreshConfig(),
 ) {
 
     fun toolNamingStrategy(): StringTransformer = StringTransformer { name -> toolPrefix + name }

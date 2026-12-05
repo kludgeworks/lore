@@ -55,7 +55,6 @@ Each task is a file in the `tasks/` folder. Run `mise tasks` to see the list, an
 | Task | What it does |
 |---|---|
 | `mise run start <app> [profiles]` | Starts Neo4j, stops a Lore that already runs, then runs the app. Lore ingests the content that is not in the store yet. |
-| `mise run start <app> --refresh` | As `start`, but Lore reads all stored pages of the app again (see [Keep the content current](#keep-the-content-current)). |
 | `mise run reingest <app> [profiles]` | Deletes all Lore data, then runs the app. Lore ingests all packs of the app again. |
 | `mise run wipe` | Deletes all nodes, constraints and indexes in Neo4j, and the cloned repositories. |
 | `mise run neo4j` | Starts Neo4j in Docker and waits until it is healthy. |
@@ -69,29 +68,34 @@ At each start, Lore does these steps:
 2. For the other packs, it ingests new URLs and new files in the pack's own `directories`.
 3. It does not read again the pages and files that are already in the store.
 
-Thus a start does not see a change to a page that is already in the store. To see it, use
-`--refresh` (see [Keep the content current](#keep-the-content-current)). Run `mise run reingest`
-after you change the embedding model.
+A weekly job finds the pages that changed at their source (see
+[Keep the content current](#keep-the-content-current)). Run `mise run reingest` after you change the
+embedding model.
 
 ### Keep the content current
 
-Two things can make the store old:
+Two things can make the store old. Lore has a different step for each.
 
-1. **A source has a new release.** The packs pin most sources to a release. The pin is a tag in a
-   GitHub URL, a `ref` in a references file, or a version in a path (`bazel.build/versions/9.3.3/`).
-   Renovate (`renovate.json5`) finds these versions and opens a pull request for each new release.
-2. **A page changes at its source.** This occurs for sources without a pin, such as blog posts and
-   pages that follow `main`.
-
-After you merge such a change, run `mise run start <app> --refresh`. Lore then does these steps:
+**A source has a new release.** The packs pin most sources to a release. The pin is a tag in a
+GitHub URL, a `ref` in a references file, or a version in a path (`bazel.build/versions/9.3.3/`).
+Renovate (`renovate.json5`) finds these versions and opens a pull request for each new release.
+After you merge it, start Lore again. At each start, Lore does these steps:
 
 1. It deletes the stored pages that a pack no longer names, for example the pages of an old tag.
    It does not delete the pages of a pack when a sitemap of the pack fails.
-2. It reads each page of the app again, and makes a fingerprint of its text (SHA-256).
-3. It writes a page again only when its fingerprint changed.
+2. It ingests the new pages.
+3. It reads a page again when its `markdown-source` changed, for example to a new tag. It writes the
+   page again only when its text changed.
 
-A page that Lore stored before fingerprints existed gets a fingerprint at the first refresh. Lore
-does not write it again at that time.
+**A page changes at its source.** This occurs for sources without a pin, such as blog posts and
+pages that follow `main`. While Lore runs, a job reads all pages of the app again, at the time that
+`guide.refresh.cron` sets (Sunday 04:00). Set it to `-` to stop the job. Lore does not start
+when the value is not a Spring cron expression. Lore makes a fingerprint
+(SHA-256) of the text of each page. It writes a page again only when its fingerprint changed. The job
+does not run during an ingestion.
+
+A page that Lore stored before fingerprints existed gets a fingerprint at its next read. Lore does
+not write it again at that time.
 
 ## Packs and apps
 

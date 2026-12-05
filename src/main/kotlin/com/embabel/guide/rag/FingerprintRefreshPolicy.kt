@@ -10,8 +10,6 @@ import com.embabel.agent.rag.model.LeafSection
 import com.embabel.agent.rag.model.NavigableDocument
 import com.embabel.agent.rag.store.ChunkingContentElementRepository
 import java.security.MessageDigest
-import java.util.function.BiConsumer
-import java.util.function.Function
 
 /**
  * The fingerprint of a document: a SHA-256 of the title and text of its sections, in order. It is taken
@@ -22,6 +20,9 @@ object ContentFingerprint {
 
     /** The property of a stored document that holds its fingerprint. */
     const val PROPERTY = "metadata.fingerprint"
+
+    /** The property of a stored document that holds the source it was read from (see [PageState]). */
+    const val SOURCE_PROPERTY = "metadata.source"
 
     fun of(document: NavigableDocument): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -36,42 +37,68 @@ object ContentFingerprint {
 }
 
 /**
- * Decides when a stored document is read and written again.
+ * What the store holds about a page: its [fingerprint], and the [source] it was read from when that is
+ * not the page itself (the markdown source of a site page, at a release tag). Either is null when not
+ * recorded.
+ */
+data class PageState(val fingerprint: String?, val source: String?)
+
+/** Reads and records the [PageState] of the pages in the store. */
+interface PageStates {
+    /** The stored state of the page at [uri], or null when the page is not in the store. */
+    fun stored(uri: String): PageState?
+
+    /** The source that the config names for the page at [uri] now, or null when it reads the page itself. */
+    fun expectedSource(uri: String): String?
+
+    fun record(uri: String, state: PageState)
+}
+
+/**
+ * Decides when a page is read and written again.
  *
- * - Without [refresh], a document already in the store is not read again: a start ingests only what is new.
- * - With [refresh], each document is read again, and written again only when its [ContentFingerprint]
- *   differs from the stored one. Embabel then deletes the old document and its chunks first.
- * - A stored document without a fingerprint (stored before fingerprints existed) is not written again: its
- *   fingerprint is only recorded, so the first refresh does not embed the whole store again.
- * - A URL that matches [alwaysRefresh] (such as a `-SNAPSHOT` page) is read again at each start.
+ * A page is read again when:
+ * - it is not in the store;
+ * - its URL matches [alwaysRefresh] (such as a `-SNAPSHOT` page);
+ * - the config names another source for it than the one it was read from: a release tag raised in a
+ *   site's `markdown-source`. A start thus takes in a Renovate update with no other step;
+ * - [refresh] is set: the scheduled refresh reads every page again.
  *
- * @param storedFingerprint the fingerprint stored for a URI, or null when there is none
- * @param recordFingerprint stores a fingerprint for a URI
+ * A page that was read again is written again (Embabel first deletes the old document and its chunks)
+ * only when its [ContentFingerprint] changed. Otherwise only its state is recorded. A stored page without
+ * a fingerprint (stored before fingerprints existed) gets one and is not written again, so the first
+ * refresh does not embed the whole store again.
  */
 class FingerprintRefreshPolicy(
     private val refresh: Boolean,
-    private val storedFingerprint: Function<String, String?>,
-    private val recordFingerprint: BiConsumer<String, String>,
+    private val states: PageStates,
     private val alwaysRefresh: List<String> = emptyList(),
 ) : ContentRefreshPolicy {
 
-    override fun shouldReread(repository: ChunkingContentElementRepository, rootUri: String): Boolean =
-        refresh || alwaysRefresh.any { rootUri.contains(it) } || !repository.existsRootWithUri(rootUri)
+    private fun snapshot(uri: String) = alwaysRefresh.any { uri.contains(it) }
+
+    private fun sourceChanged(uri: String, stored: PageState): Boolean {
+        val expected = states.expectedSource(uri) ?: return false
+        return stored.source != expected
+    }
+
+    override fun shouldReread(repository: ChunkingContentElementRepository, rootUri: String): Boolean {
+        if (refresh || snapshot(rootUri)) return true
+        val stored = states.stored(rootUri) ?: return true
+        return sourceChanged(rootUri, stored)
+    }
 
     override fun shouldRefreshDocument(
         repository: ChunkingContentElementRepository,
         root: NavigableDocument,
     ): Boolean {
+        val stored = states.stored(root.uri) ?: return true
+        if (snapshot(root.uri)) return true
         val fingerprint = ContentFingerprint.of(root)
-        if (!repository.existsRootWithUri(root.uri)) return true
-        if (alwaysRefresh.any { root.uri.contains(it) }) return true
-        return when (storedFingerprint.apply(root.uri)) {
-            null -> {
-                recordFingerprint.accept(root.uri, fingerprint)
-                false
-            }
-            fingerprint -> false
-            else -> true
-        }
+        if (stored.fingerprint != null && stored.fingerprint != fingerprint) return true
+        // The text is the same (or was not recorded yet): keep the stored page, record its state.
+        val current = PageState(fingerprint, states.expectedSource(root.uri))
+        if (current != stored) states.record(root.uri, current)
+        return false
     }
 }
