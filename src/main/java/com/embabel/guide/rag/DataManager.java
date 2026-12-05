@@ -82,7 +82,6 @@ public class DataManager {
         this.sitePages = sitePages;
         this.references = loadReferences(guideComposition);
         store.provision();
-        indexContentIds();
         // Ingestion on startup is now handled by IngestionRunner (ApplicationRunner)
         // which is activated by guide.reload-content-on-startup=true
     }
@@ -124,7 +123,6 @@ public class DataManager {
 
     public void provisionDatabase() {
         store.provision();
-        indexContentIds();
     }
 
     /**
@@ -194,21 +192,6 @@ public class DataManager {
         }
 
         return directoryParsingResult;
-    }
-
-    /**
-     * Indexes the id of every content element and chunk. Each write of a document finds its sections,
-     * chunks and links by id. Without these indexes each of those finds scans the label: a page took
-     * about 16 seconds to write in a store of 70,000 elements, against under 2 seconds with them.
-     *
-     * <p>TODO: remove this when embabel-agent-rag-graph releases its own id indexes
-     * (embabel/embabel-agent-rag-graph#78 and #80, on main after v0.5.0).
-     */
-    private void indexContentIds() {
-        for (var label : List.of("ContentElement", "Chunk")) {
-            persistenceManager.execute(QuerySpecification.withStatement(
-                    "CREATE INDEX " + label + "_id_range IF NOT EXISTS FOR (n:" + label + ") ON (n.id)"));
-        }
     }
 
     /**

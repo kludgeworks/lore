@@ -35,7 +35,7 @@ import com.embabel.agent.rag.graph.GraphRagServiceProperties;
 import com.embabel.common.ai.model.EmbeddingService;
 import com.embabel.guide.GuideComposition;
 import com.embabel.guide.GuideProperties;
-import org.drivine.manager.GraphObjectManager;
+import org.drivine.manager.StatelessGraphObjectManager;
 import org.drivine.manager.PersistenceManager;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -98,7 +98,7 @@ class RagConfiguration {
     @Primary
     GraphRagStore drivineStore(
             @Qualifier("neo") PersistenceManager persistenceManager,
-            @Qualifier("neoGraphObjectManager") GraphObjectManager graphObjectManager,
+            @Qualifier("neoGraphObjectManager") StatelessGraphObjectManager graphObjectManager,
             EmbeddingService embeddingService,
             ChunkTransformer chunkTransformer,
             GraphRagServiceProperties graphRagProperties,

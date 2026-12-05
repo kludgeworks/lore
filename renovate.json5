@@ -39,14 +39,41 @@
       depNameTemplate: 'bazelbuild/bazel',
       datasourceTemplate: 'github-releases',
     },
+    {
+      // The Neo4j image of the tests, beside the one of compose.yaml.
+      customType: 'regex',
+      description: 'Neo4j image of the tests',
+      managerFilePatterns: ['/^pom\\.xml$/', '/^compose\\.yaml$/'],
+      matchStrings: [
+        '<neo4j\\.test\\.image>neo4j:(?<currentValue>[^<]+)</neo4j\\.test\\.image>',
+        'image: neo4j:\\$\\{NEO4J_VERSION:-(?<currentValue>[^}]+)\\}',
+      ],
+      depNameTemplate: 'neo4j',
+      datasourceTemplate: 'docker',
+    },
   ],
   packageRules: [
+    {
+      // The fork is a JitPack build of a commit, which Renovate cannot follow; Drivine must stay on the
+      // version that the fork compiles against. Raise both by hand, in the fork first.
+      description: 'Drivine follows the kludgeworks rag-graph fork',
+      matchPackageNames: ['org.drivine:**', 'com.github.kludgeworks:embabel-agent-rag-graph'],
+      enabled: false,
+    },
     {
       // One PR for each source, with every file of the pack that names it.
       description: 'Pack sources: one PR for each repository',
       matchManagers: ['custom.regex'],
       commitMessageTopic: 'pack source {{depName}}',
       additionalBranchPrefix: 'pack-source-',
+    },
+    {
+      // The app and the tests run the same Neo4j.
+      description: 'Neo4j: one PR for compose.yaml and the tests',
+      matchDepNames: ['neo4j'],
+      groupName: 'neo4j',
+      commitMessageTopic: 'Neo4j',
+      additionalBranchPrefix: '',
     },
   ],
 }

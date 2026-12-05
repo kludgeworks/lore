@@ -19,11 +19,14 @@
     <properties>
         <java.version>26</java.version>
         <embabel-agent.version>1.5.4</embabel-agent.version>
-        <drivine.version>0.0.91</drivine.version>
+        <drivine.version>9.0.0</drivine.version>
         <spring-ai.version>2.0.3</spring-ai.version>
         <kotlin.version>2.5.0</kotlin.version>
         <!-- Override Spring Boot's managed JaCoCo (0.8.12 cannot instrument JDK 26 bytecode) -->
         <jacoco.version>0.8.16</jacoco.version>
+        <!-- The Neo4j that the tests run (Drivine's DrivineTestContainer reads test.neo4j.image). Keep it
+             the same as the NEO4J_VERSION default in compose.yaml: Renovate updates both together. -->
+        <neo4j.test.image>neo4j:2026.10.2-community-trixie</neo4j.test.image>
     </properties>
 
     <dependencies>
@@ -41,16 +44,13 @@
             <version>${embabel-agent.version}</version>
         </dependency>
 
+        <!-- Our fork of embabel-agent-rag-graph on Drivine 9, built by JitPack from a commit of its
+             drivine-9 branch (https://github.com/kludgeworks/embabel-agent-rag-graph). It also indexes
+             the content ids (upstream #78, #80), which no release of upstream has yet. -->
         <dependency>
-            <groupId>com.embabel.agent</groupId>
+            <groupId>com.github.kludgeworks</groupId>
             <artifactId>embabel-agent-rag-graph</artifactId>
-            <version>0.5.0</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.drivine</groupId>
-                    <artifactId>drivine4j</artifactId>
-                </exclusion>
-            </exclusions>
+            <version>9bf39f1231</version>
         </dependency>
 
         <dependency>
@@ -168,7 +168,7 @@
             <version>7.8.1.202611041320-r</version>
         </dependency>
 
-        <!-- Testcontainers are now provided by drivine4j-spring-boot-starter via @EnableDrivineTestConfig -->
+        <!-- Testcontainers come with drivine4j-spring-boot-starter (DrivineTestContainer) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-docker-compose</artifactId>
@@ -182,6 +182,15 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <test.neo4j.image>${neo4j.test.image}</test.neo4j.image>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
 
             <!-- Run native Maven KSP to generate Drivine DSL code -->
@@ -379,6 +388,13 @@
     </build>
 
     <repositories>
+        <repository>
+            <id>jitpack</id>
+            <url>https://jitpack.io</url>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
         <repository>
             <id>embabel-releases</id>
             <url>https://repo.embabel.com/artifactory/libs-release</url>
