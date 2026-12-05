@@ -1,5 +1,6 @@
 /*
  * Copyright 2024-2026 Embabel Software, Inc.
+ * Modifications copyright 2026 The Project Contributors
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -38,7 +39,9 @@ class SiteMarkdownReader(
 }
 
 /**
- * Markdown to a document of sections, as embabel-agent's markdown parser makes them, with two differences:
+ * Markdown to a document of sections, as embabel-agent's markdown parser makes them, with three differences:
+ * - YAML front matter at the top of the page (`---` to `---`), which the site renders as page metadata, is not
+ *   content;
  * - a line inside fenced code is content, never a heading, though it starts with `#`;
  * - a heading's trailing `{#id}`, as the sites write the anchor the page gives it, leaves the title and becomes
  *   the fragment of the section's URI. A section without one has the URI of the nearest section above it that
@@ -84,7 +87,7 @@ object SiteMarkdown {
             parents.keys.filter { it > current.level }.forEach(parents::remove)
         }
 
-        for (line in markdown.lines()) {
+        for (line in withoutFrontMatter(markdown.lines())) {
             val opening = FENCE.find(line)?.groupValues?.get(1)
             val match = if (fence == null && opening == null) HEADING.matchEntire(line) else null
             when {
@@ -129,6 +132,13 @@ object SiteMarkdown {
             children = hierarchy(leaves.map { if (it.title.isBlank()) it.copy(title = title) else it }, rootId),
             metadata = metadata,
         )
+    }
+
+    /** [lines] without the YAML front matter that opens them, if they open with a closed block. */
+    fun withoutFrontMatter(lines: List<String>): List<String> {
+        if (lines.firstOrNull()?.removePrefix("\uFEFF")?.trimEnd() != "---") return lines
+        val end = lines.drop(1).indexOfFirst { it.trimEnd() == "---" || it.trimEnd() == "..." }
+        return if (end < 0) lines else lines.drop(end + 2)
     }
 
     /** [uri] with [fragment] in place of any fragment it has. */

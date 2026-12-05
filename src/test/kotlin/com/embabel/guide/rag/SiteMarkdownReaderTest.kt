@@ -1,5 +1,6 @@
 /*
  * Copyright 2024-2026 Embabel Software, Inc.
+ * Modifications copyright 2026 The Project Contributors
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -31,6 +32,27 @@ class SiteMarkdownReaderTest {
 
     private fun leaf(document: NavigableDocument, title: String) =
         leaves(document).single { it.title == title && !it.id.endsWith("_preamble") }
+
+    @Test
+    fun `YAML front matter is not content`() {
+        val document = SiteMarkdown.parse(
+            "---\ndescription: \"Define task arguments.\"\nsocialDescription: \"Arguments.\"\n---\n\n" +
+                "# Task arguments\n\nDefine arguments when a task needs inputs.\n\n---\n\nA rule above.\n",
+            page,
+        )
+
+        assertEquals("Task arguments", document.title)
+        val text = leaves(document).joinToString("\n") { it.text }
+        assertFalse(text.contains("description:")) { text }
+        assertTrue(text.contains("A rule above.")) { "a later --- is a thematic break, not front matter" }
+    }
+
+    @Test
+    fun `a page that only opens with a rule keeps its text`() {
+        val lines = listOf("---", "No closing line.", "# Title")
+        assertEquals(lines, SiteMarkdown.withoutFrontMatter(lines))
+        assertEquals(listOf("# Title"), SiteMarkdown.withoutFrontMatter(listOf("\uFEFF---", "a: b", "...", "# Title")))
+    }
 
     @Test
     fun `a heading's anchor leaves its title and becomes its section's fragment`() {
