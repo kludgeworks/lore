@@ -1,0 +1,54 @@
+# Pack: jdx. The developer tools by jdx that every project here uses: mise (tools, env and tasks), fnox
+# (secrets), hk (git hooks and linters) and usage (CLI specs), and the languages of their config: Pkl
+# (hk.pkl) and KDL (usage specs).
+guide:
+  packs:
+    jdx:
+      references-file: references-jdx.yml
+      about:
+        - "mise: tool versions, environment variables and tasks (file tasks, #MISE and #USAGE comments)"
+        - "fnox: secrets for the environment, from 1Password and other providers"
+        - "hk: git hooks and linters, configured in hk.pkl; its builtins are in the jdx/hk repository"
+        - "usage: CLI specs in KDL, as mise tasks use them for their arguments"
+        - "Pkl: the configuration language of hk.pkl. KDL: the document language of usage specs"
+
+      # The four sites are VitePress sites. They serve no markdown beside their pages, so each page is
+      # read from its source in the tool's repository at a release tag (markdown-source). A page keeps
+      # its URL on the site. Keep each tag at the tool's release: Renovate raises a PR for a new one.
+      sites:
+        - sitemap: https://mise.jdx.dev/sitemap.xml
+          include:
+            - https://mise.jdx.dev/**
+          markdown-source: https://raw.githubusercontent.com/jdx/mise/v2026.12.3/docs/
+        - sitemap: https://fnox.jdx.dev/sitemap.xml
+          include:
+            - https://fnox.jdx.dev/**
+          markdown-source: https://raw.githubusercontent.com/jdx/fnox/v1.51.0/docs/
+        - sitemap: https://hk.jdx.dev/sitemap.xml
+          include:
+            - https://hk.jdx.dev/**
+          markdown-source: https://raw.githubusercontent.com/jdx/hk/v2.15.0/docs/
+        - sitemap: https://usage.jdx.dev/sitemap.xml
+          include:
+            - https://usage.jdx.dev/**
+          markdown-source: https://raw.githubusercontent.com/jdx/usage/v7.5.0/docs/
+
+      urls:
+        # Pkl 0.33 ("current" on pkl-lang.org; the viewer pins pkl 0.33.1). Antora writes these pages
+        # from AsciiDoc, so they are read as HTML.
+        - https://pkl-lang.org/main/current/introduction/concepts.html
+        - https://pkl-lang.org/main/current/language-tutorial/01_basic_config.html
+        - https://pkl-lang.org/main/current/language-tutorial/02_filling_out_a_template.html
+        - https://pkl-lang.org/main/current/language-tutorial/03_writing_a_template.html
+        - https://pkl-lang.org/main/current/language-reference/index.html
+        - https://pkl-lang.org/main/current/style-guide/index.html
+        - https://pkl-lang.org/main/current/pkl-cli/index.html
+        - https://pkl-lang.org/main/current/standard-library.html
+        - https://pkl-lang.org/package-docs/pkl/current/base/index.html
+        - https://pkl-lang.org/package-docs/pkl/current/base/Mapping.html
+        - https://pkl-lang.org/package-docs/pkl/current/base/Listing.html
+        # KDL 2.0.0: the spec, and its schema and query languages
+        - https://raw.githubusercontent.com/kdl-org/kdl/2.0.0/README.md
+        - https://raw.githubusercontent.com/kdl-org/kdl/2.0.0/SPEC.md
+        - https://raw.githubusercontent.com/kdl-org/kdl/2.0.0/SCHEMA-SPEC.md
+        - https://raw.githubusercontent.com/kdl-org/kdl/2.0.0/QUERY-SPEC.md

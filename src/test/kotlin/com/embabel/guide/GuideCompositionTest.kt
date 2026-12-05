@@ -27,10 +27,10 @@ class GuideCompositionTest {
         }
 
     @Test
-    fun `bpmner is the group of its four packs`() {
+    fun `bpmner is the group of its five packs`() {
         val (composition, profiles) = compositionFor("bpmner")
-        assertEquals(setOf("spring", "ddd-modulith", "embabel", "bpmn"), composition.packs().keys)
-        assertTrue(profiles.containsAll(listOf("pack-spring", "pack-ddd-modulith", "pack-embabel", "pack-bpmn"))) {
+        assertEquals(setOf("spring", "ddd-modulith", "embabel", "bpmn", "jdx"), composition.packs().keys)
+        assertTrue(profiles.containsAll(listOf("pack-spring", "pack-ddd-modulith", "pack-embabel", "pack-bpmn", "pack-jdx"))) {
             "active profiles: $profiles"
         }
     }
@@ -45,7 +45,7 @@ class GuideCompositionTest {
         assertTrue(composition.sites().any { it.sitemap == "https://hub.embabel.com/sitemap.xml" }) // embabel
         assertEquals(urls.distinct(), urls)
         assertEquals(
-            listOf("references-bpmn.yml", "references-ddd-modulith.yml", "references-embabel.yml", "references-spring.yml"),
+            listOf("references-bpmn.yml", "references-ddd-modulith.yml", "references-embabel.yml", "references-jdx.yml", "references-spring.yml"),
             composition.referenceFiles(),
         )
         assertTrue(composition.packs().getValue("ddd-modulith").repositories.any { it.url.endsWith("/library.git") })
@@ -78,14 +78,15 @@ class GuideCompositionTest {
     }
 
     @Test
-    fun `eulaw is spring, ddd-modulith, eu-law and bazel`() {
+    fun `eulaw is spring, ddd-modulith, eu-law, bazel and jdx`() {
         val (composition, _) = compositionFor("eulaw")
-        assertEquals(setOf("spring", "ddd-modulith", "eu-law", "bazel"), composition.packs().keys)
+        assertEquals(setOf("spring", "ddd-modulith", "eu-law", "bazel", "jdx"), composition.packs().keys)
         assertEquals("EU law", composition.effectiveDomain().name)
         assertTrue("https://legal.un.org/ilc/texts/instruments/english/conventions/1_1_1969.pdf" in composition.urls())
         assertTrue(composition.ownDirectories("eu-law").any { it.endsWith("docs/sources/eu-law") })
         assertTrue(composition.urls().none { it.startsWith("https://docs.embabel.com") }) { "no Embabel content" }
         assertEquals("bazel", composition.packOf("https://bazel.build/versions/9.3.3/start/java"))
         assertNull(composition.packOf("https://bazel.build/start/java")) { "only the 9.3 pages" }
+        assertEquals("jdx", composition.packOf("https://mise.jdx.dev/tasks/file-tasks.html"))
     }
 }

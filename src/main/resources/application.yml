@@ -22,8 +22,8 @@ spring:
     # application-<app>.yml for name, description and tool guidance. Run one with
     # SPRING_PROFILES_ACTIVE=local,<app>. Groups may only be declared here, not in profile files.
     group:
-      bpmner: pack-spring, pack-ddd-modulith, pack-embabel, pack-bpmn
-      eulaw: pack-spring, pack-ddd-modulith, pack-eu-law, pack-bazel
+      bpmner: pack-spring, pack-ddd-modulith, pack-embabel, pack-bpmn, pack-jdx
+      eulaw: pack-spring, pack-ddd-modulith, pack-eu-law, pack-bazel, pack-jdx
   ai:
     mcp:
       server:
@@ -51,6 +51,11 @@ guide:
   # anything not yet stored. Stored pages and files are skipped, so this never refreshes them; use
   # `mise run reingest` for that.
   force-reload: false
+
+  # Read every stored page again (`mise run start <app> --refresh`). A page is written again only when
+  # the fingerprint of its text changed, and the pages a pack no longer names are deleted. Without it,
+  # a start ingests only what is new.
+  refresh: false
 
   # Describes the knowledge base to MCP clients (docs tool description, guide://about). Each
   # profile overrides this; this is the generic fallback.

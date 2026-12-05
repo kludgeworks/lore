@@ -58,6 +58,35 @@ class SiteSourceTest {
     }
 
     @Test
+    fun `a page's markdown source is its path under the source, as VitePress names it`() {
+        val source = "https://raw.githubusercontent.com/jdx/mise/v2026.12.3/docs/"
+        val raw = "https://raw.githubusercontent.com/jdx/mise/v2026.12.3/docs"
+        assertEquals(URI("$raw/getting-started.md"), MarkdownSiblingFetcher.sourceOf(URI("https://mise.jdx.dev/getting-started.html"), source))
+        assertEquals(URI("$raw/cli/diff.md"), MarkdownSiblingFetcher.sourceOf(URI("https://mise.jdx.dev/cli/diff"), source))
+        assertEquals(URI("$raw/dev-tools/index.md"), MarkdownSiblingFetcher.sourceOf(URI("https://mise.jdx.dev/dev-tools/"), source))
+        assertEquals(URI("$raw/index.md"), MarkdownSiblingFetcher.sourceOf(URI("https://mise.jdx.dev/"), source))
+    }
+
+    @Test
+    fun `a site with a markdown source is fetched from there, and other sites from beside their pages`() {
+        val mise = SiteConfig(
+            sitemap = "https://mise.jdx.dev/sitemap.xml",
+            include = listOf("https://mise.jdx.dev/**"),
+            markdownSource = "https://raw.githubusercontent.com/jdx/mise/v2026.12.3/docs",
+        )
+        val fake = FakeFetcher(
+            mapOf(
+                "https://raw.githubusercontent.com/jdx/mise/v2026.12.3/docs/tasks/index.md" to "# Tasks",
+                "https://drivine.org/jvm/testing.md" to "# Testing",
+            )
+        )
+        val fetcher = MarkdownSiblingFetcher(fake, listOf(mise, drivine))
+
+        assertEquals("# Tasks", fetcher.fetch(URI("https://mise.jdx.dev/tasks/")).content.decodeToString())
+        assertEquals("# Testing", fetcher.fetch(URI("https://drivine.org/jvm/testing/")).content.decodeToString())
+    }
+
+    @Test
     fun `markdown beside a page drops its query and fragment`() {
         assertEquals(
             URI("https://drivine.org/jvm/testing.md"),

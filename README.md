@@ -55,6 +55,7 @@ Each task is a file in the `tasks/` folder. Run `mise tasks` to see the list, an
 | Task | What it does |
 |---|---|
 | `mise run start <app> [profiles]` | Starts Neo4j, stops a Lore that already runs, then runs the app. Lore ingests the content that is not in the store yet. |
+| `mise run start <app> --refresh` | As `start`, but Lore reads all stored pages of the app again (see [Keep the content current](#keep-the-content-current)). |
 | `mise run reingest <app> [profiles]` | Deletes all Lore data, then runs the app. Lore ingests all packs of the app again. |
 | `mise run wipe` | Deletes all nodes, constraints and indexes in Neo4j, and the cloned repositories. |
 | `mise run neo4j` | Starts Neo4j in Docker and waits until it is healthy. |
@@ -68,8 +69,29 @@ At each start, Lore does these steps:
 2. For the other packs, it ingests new URLs and new files in the pack's own `directories`.
 3. It does not read again the pages and files that are already in the store.
 
-Thus, to refresh content that changed at its source, run `mise run reingest`. Also run it after
-you change the embedding model.
+Thus a start does not see a change to a page that is already in the store. To see it, use
+`--refresh` (see [Keep the content current](#keep-the-content-current)). Run `mise run reingest`
+after you change the embedding model.
+
+### Keep the content current
+
+Two things can make the store old:
+
+1. **A source has a new release.** The packs pin most sources to a release. The pin is a tag in a
+   GitHub URL, a `ref` in a references file, or a version in a path (`bazel.build/versions/9.3.3/`).
+   Renovate (`renovate.json5`) finds these versions and opens a pull request for each new release.
+2. **A page changes at its source.** This occurs for sources without a pin, such as blog posts and
+   pages that follow `main`.
+
+After you merge such a change, run `mise run start <app> --refresh`. Lore then does these steps:
+
+1. It deletes the stored pages that a pack no longer names, for example the pages of an old tag.
+   It does not delete the pages of a pack when a sitemap of the pack fails.
+2. It reads each page of the app again, and makes a fingerprint of its text (SHA-256).
+3. It writes a page again only when its fingerprint changed.
+
+A page that Lore stored before fingerprints existed gets a fingerprint at the first refresh. Lore
+does not write it again at that time.
 
 ## Packs and apps
 
@@ -83,11 +105,12 @@ Lore makes its knowledge bases from **packs**. An **app** is a set of packs. You
 | `bpmn` | ELK, GLSP and build-rule repositories (browse only) | `application-pack-bpmn.yml`, `references-bpmn.yml` |
 | `eu-law` | EU legislation formats and data: Formex, Cellar, ELI, AKN4EU | `application-pack-eu-law.yml` |
 | `bazel` | Bazel 9 with Bzlmod for Java, ruleset authoring, GraalVM and container images: Bazel docs, ruleset docs, guides. Ruleset repositories (browse only). | `application-pack-bazel.yml`, `references-bazel.yml` |
+| `jdx` | mise, fnox, hk and usage docs, Pkl and KDL. hk and usage repositories (browse only). | `application-pack-jdx.yml`, `references-jdx.yml` |
 
 | App | Packs |
 |---|---|
-| `bpmner` | spring, ddd-modulith, embabel, bpmn |
-| `eulaw` | spring, ddd-modulith, eu-law, bazel |
+| `bpmner` | spring, ddd-modulith, embabel, bpmn, jdx |
+| `eulaw` | spring, ddd-modulith, eu-law, bazel, jdx |
 
 The files are in `src/main/resources/`.
 
@@ -99,7 +122,7 @@ keys:
 | Key | What it holds |
 |---|---|
 | `urls` | Web pages to ingest. One URL belongs to one pack only. |
-| `sites` | Sites to ingest page by page: a `sitemap`, `include` and `exclude` patterns, and an optional `version` with a `version-url`. Lore reads each page from the Markdown file that the site keeps beside the page. |
+| `sites` | Sites to ingest page by page: a `sitemap`, `include` and `exclude` patterns, and an optional `version` with a `version-url`. Lore reads each page from the Markdown file that the site keeps beside the page. If the site does not keep one, set `markdown-source` to the folder of the site's Markdown sources. An example is a docs folder in GitHub at a release tag. |
 | `repositories` | Git repositories to clone into `.workspace/repos/<pack>/` and ingest |
 | `directories` | Local directories to ingest |
 | `references-file` | Repositories that the `repo_` tools browse |

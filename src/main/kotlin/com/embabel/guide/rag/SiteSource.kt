@@ -25,6 +25,10 @@ import java.nio.charset.StandardCharsets
  * @param version    the version the pages must be at, checked against [versionUrl]; blank for no check
  * @param versionUrl where the site says which version its pages are. When it names another than
  *                   [version], none of the pages is ingested: they would be the wrong version.
+ * @param markdownSource where the site's markdown sources are, when the site doesn't serve them beside its
+ *                   pages: a base URL such as a repository's docs folder at a release tag
+ *                   (`https://raw.githubusercontent.com/jdx/mise/v2026.12.3/docs/`). See
+ *                   [MarkdownSiblingFetcher.sourceOf].
  */
 data class SiteConfig(
     val sitemap: String,
@@ -32,6 +36,7 @@ data class SiteConfig(
     val exclude: List<String> = emptyList(),
     val version: String = "",
     val versionUrl: String? = null,
+    val markdownSource: String? = null,
 ) {
     private val matcher get() = AntPathMatcher()
 
@@ -83,13 +88,18 @@ class SitePages(private val fetcher: ContentFetcher) {
 
 /**
  * Fetches a page's markdown from beside it, where the site serves it: `https://drivine.org/jvm/testing/`
- * from `https://drivine.org/jvm/testing.md`, and a site's root page from `/index.md`. The document keeps
- * the page's URL, so links go to the page.
+ * from `https://drivine.org/jvm/testing.md`, and a site's root page from `/index.md`. A page of a site
+ * with a [SiteConfig.markdownSource] comes from there instead ([sourceOf]). The document keeps the page's
+ * URL, so links go to the page.
  */
-class MarkdownSiblingFetcher(private val delegate: ContentFetcher) : ContentFetcher {
+class MarkdownSiblingFetcher(
+    private val delegate: ContentFetcher,
+    private val sites: List<SiteConfig> = emptyList(),
+) : ContentFetcher {
 
     override fun fetch(uri: URI): FetchResult {
-        val markdown = markdownOf(uri)
+        val source = sites.firstOrNull { it.markdownSource != null && it.ingests(uri.toString()) }?.markdownSource
+        val markdown = if (source != null) sourceOf(uri, source) else markdownOf(uri)
         val result = delegate.fetch(markdown)
         // A site that serves its app for every path (Embabel Hub) answers a missing page with HTML.
         check(result.contentType?.isCompatibleWith(HTML) != true) { "$markdown is HTML, not markdown: no such page" }
@@ -108,6 +118,22 @@ class MarkdownSiblingFetcher(private val delegate: ContentFetcher) : ContentFetc
         fun markdownOf(page: URI): URI {
             val path = page.path.trimEnd('/').ifEmpty { "/index" }
             return URI(page.scheme, page.authority, "$path.md", null, null)
+        }
+
+        /**
+         * The markdown source of the page at [page], under [source], as a static site generator such as
+         * VitePress names it: `/guide/setup.html` and `/guide/setup` are `guide/setup.md`, a folder page
+         * `/guide/` is `guide/index.md`, and the site's root page is `index.md`.
+         */
+        @JvmStatic
+        fun sourceOf(page: URI, source: String): URI {
+            val path = page.path.trimStart('/').removeSuffix(".html")
+            val file = when {
+                path.isEmpty() -> "index"
+                path.endsWith("/") -> "${path}index"
+                else -> path
+            }
+            return URI(source.trimEnd('/') + "/" + file + ".md")
         }
     }
 }

@@ -7,9 +7,11 @@
 #USAGE   choices "bpmner" "eulaw"
 #USAGE }
 #USAGE arg "[profiles]" var=#true help="More profiles to add, such as personal packs (pack-books)"
+#USAGE flag "--refresh" help="Read every stored page again: write the changed ones and delete those no pack names"
 set -euo pipefail
 
 profiles="local,${usage_app:?}"
 for profile in ${usage_profiles:-}; do profiles="$profiles,$profile"; done
-echo "Starting Lore with profiles $profiles. Watch for the INGESTION COMPLETE banner; Ctrl+C stops it."
+export GUIDE_REFRESH="${usage_refresh:-false}"
+echo "Starting Lore with profiles $profiles (refresh: $GUIDE_REFRESH). Watch for the INGESTION COMPLETE banner; Ctrl+C stops it."
 SPRING_PROFILES_ACTIVE="$profiles" exec mvn -q -DskipTests spring-boot:run

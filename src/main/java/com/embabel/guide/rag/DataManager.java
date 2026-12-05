@@ -9,7 +9,6 @@ package com.embabel.guide.rag;
 import com.embabel.agent.api.reference.LlmReference;
 import com.embabel.agent.api.reference.LlmReferenceProviders;
 import com.embabel.agent.rag.ingestion.*;
-import com.embabel.agent.rag.ingestion.policy.UrlSpecificContentRefreshPolicy;
 import com.embabel.agent.rag.model.NavigableDocument;
 import com.embabel.agent.rag.store.ChunkingContentElementRepository;
 import com.embabel.agent.rag.store.ContentElementRepositoryInfo;
@@ -22,6 +21,7 @@ import org.drivine.query.QuerySpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 
@@ -56,10 +56,12 @@ public class DataManager {
     private final PersistenceManager persistenceManager;
     private final SitePages sitePages;
 
-    // Refresh only snapshots
-    private final ContentRefreshPolicy contentRefreshPolicy = UrlSpecificContentRefreshPolicy.containingAny(
-            "-SNAPSHOT"
-    );
+    // Refresh reads every page again and writes only those whose fingerprint changed; snapshots are
+    // always read again.
+    private final ContentRefreshPolicy contentRefreshPolicy;
+
+    /** Whether this start refreshes the stored pages and prunes those the packs no longer name. */
+    private final boolean refresh;
 
     public DataManager(
             ChunkingContentElementRepository store,
@@ -67,8 +69,12 @@ public class DataManager {
             HierarchicalContentReader hierarchicalContentReader,
             RepositoryIngestionService repositoryIngestionService,
             @Qualifier("neo") PersistenceManager persistenceManager,
-            SitePages sitePages
+            SitePages sitePages,
+            @Value("${guide.refresh:false}") boolean refresh
     ) {
+        this.refresh = refresh;
+        this.contentRefreshPolicy = new FingerprintRefreshPolicy(
+                refresh, this::storedFingerprint, this::recordFingerprint, List.of("-SNAPSHOT"));
         this.store = store;
         this.hierarchicalContentReader = hierarchicalContentReader;
         this.repositoryIngestionService = repositoryIngestionService;
@@ -198,6 +204,7 @@ public class DataManager {
     public boolean ingestPage(String url) {
         var root = contentRefreshPolicy.ingestUriIfNeeded(store, hierarchicalContentReader, url);
         if (root != null) {
+            recordFingerprint(root.getUri(), ContentFingerprint.INSTANCE.of(root));
             logger.info("Ingested page: {} with {} descendants",
                     root.getTitle(),
                     Iterables.size(root.descendants())
@@ -206,6 +213,53 @@ public class DataManager {
         }
         logger.info("Page at {} was already ingested, skipping", url);
         return false;
+    }
+
+    private @org.jspecify.annotations.Nullable String storedFingerprint(String uri) {
+        return persistenceManager.maybeGetOne(
+                QuerySpecification.withStatement(
+                                "MATCH (d:ContentRoot {uri: $uri}) RETURN d.`" + ContentFingerprint.PROPERTY + "` AS f")
+                        .bind(Map.of("uri", uri))
+                        .transform(String.class));
+    }
+
+    private void recordFingerprint(String uri, String fingerprint) {
+        persistenceManager.execute(
+                QuerySpecification.withStatement(
+                                "MATCH (d:ContentRoot {uri: $uri}) SET d.`" + ContentFingerprint.PROPERTY + "` = $f")
+                        .bind(Map.of("uri", uri, "f", fingerprint)));
+    }
+
+    /**
+     * The web pages stored for a pack: the URIs of the documents whose chunks carry the pack's tag.
+     */
+    private List<String> storedPages(String pack) {
+        return persistenceManager.query(
+                QuerySpecification.withStatement(
+                                "MATCH (c:Chunk) WHERE c.`metadata." + PackChunkTransformer.PACK + "` = $pack "
+                                        + "WITH DISTINCT c.root_document_id AS id "
+                                        + "MATCH (d:ContentRoot {id: id}) WHERE d.uri STARTS WITH 'http' "
+                                        + "RETURN d.uri AS uri")
+                        .bind(Map.of("pack", pack))
+                        .transform(String.class));
+    }
+
+    /**
+     * Deletes the stored pages of [pack] that it no longer names: a URL removed from its config, or the
+     * URL of an old version after a version was raised. Not done when a sitemap of the pack failed, as its
+     * pages would all look removed.
+     */
+    private List<String> prune(String pack, Collection<String> named) {
+        var keep = new java.util.HashSet<>(named);
+        var removed = new ArrayList<String>();
+        for (String uri : storedPages(pack)) {
+            if (!keep.contains(uri)) {
+                logger.info("🗑 Pruning {} from pack {}: the pack no longer names it", uri, pack);
+                store.deleteRootAndDescendants(uri);
+                removed.add(uri);
+            }
+        }
+        return removed;
     }
 
     /**
@@ -298,6 +352,7 @@ public class DataManager {
             // A site's pages are ingested like listed URLs. Pages already stored are skipped, so a page
             // added to a site arrives at the next start.
             var urls = new ArrayList<>(config.getUrls());
+            boolean sitemapFailed = false;
             for (SiteConfig site : config.getSites()) {
                 try {
                     var pages = sitePages.pages(site);
@@ -306,6 +361,13 @@ public class DataManager {
                 } catch (Throwable t) {
                     logger.error("❌ Failure reading sitemap {}: {}", site.getSitemap(), t.getMessage(), t);
                     failedUrls.add(IngestionFailure.fromException(site.getSitemap(), t));
+                    sitemapFailed = true;
+                }
+            }
+            if (refresh && !sitemapFailed) {
+                var pruned = prune(pack, urls);
+                if (!pruned.isEmpty()) {
+                    logger.info("Pruned {} pages from pack {}", pruned.size(), pack);
                 }
             }
             for (var url : urls) {

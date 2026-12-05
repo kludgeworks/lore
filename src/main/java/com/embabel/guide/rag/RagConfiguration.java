@@ -84,7 +84,7 @@ class RagConfiguration {
         var tika = new TikaHierarchicalContentReader(new RoutingContentFetcher(http, routes), new HtmlBoilerplateMapper());
         // The pages of the packs' sites are read from the markdown beside each, keep the page's URL,
         // and give each section the URL of its heading's anchor.
-        return new SiteMarkdownReader(guideComposition.sites(), new MarkdownSiblingFetcher(http), tika);
+        return new SiteMarkdownReader(guideComposition.sites(), new MarkdownSiblingFetcher(http, guideComposition.sites()), tika);
     }
 
     /**

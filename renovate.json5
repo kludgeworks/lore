@@ -1,0 +1,52 @@
+// Copyright 2026 The Project Contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// Renovate keeps the pinned versions of Lore's sources up to date. Maven (pom.xml), mise (mise.toml)
+// and Docker Compose (compose.yaml) are built-in managers. The custom managers below find the release
+// tags that the packs pin in their URLs and references.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended'],
+  customManagers: [
+    {
+      // A file at a release tag on GitHub:
+      // https://raw.githubusercontent.com/<owner>/<repo>/<tag>/<path>, in urls and markdown-source.
+      // A branch (main, master) is not a release, so it is left alone.
+      customType: 'regex',
+      description: 'GitHub release tags in the raw URLs of a pack',
+      managerFilePatterns: ['/^src/main/resources/application-pack-[^/]+\\.yml$/'],
+      matchStrings: [
+        'https://raw\\.githubusercontent\\.com/(?<depName>[^/\\s]+/[^/\\s]+)/(?<currentValue>v?\\d[^/\\s]*)/',
+      ],
+      datasourceTemplate: 'github-tags',
+    },
+    {
+      // A browse reference pinned to a tag: the url line, then its ref line.
+      customType: 'regex',
+      description: 'GitHub release tags of the browse references',
+      managerFilePatterns: ['/^src/main/resources/references-[^/]+\\.yml$/'],
+      matchStrings: [
+        'url: https://github\\.com/(?<depName>[^/\\s]+/[^/\\s]+?)\\.git\\s+ref: "?(?<currentValue>v?\\d[^"\\s]*)"?',
+      ],
+      datasourceTemplate: 'github-tags',
+    },
+    {
+      // The Bazel docs of one version: https://bazel.build/versions/<version>/
+      customType: 'regex',
+      description: 'Bazel version of the bazel.build pages',
+      managerFilePatterns: ['/^src/main/resources/application-pack-bazel\\.yml$/'],
+      matchStrings: ['https://bazel\\.build/versions/(?<currentValue>\\d+\\.\\d+\\.\\d+)/'],
+      depNameTemplate: 'bazelbuild/bazel',
+      datasourceTemplate: 'github-releases',
+    },
+  ],
+  packageRules: [
+    {
+      // One PR for each source, with every file of the pack that names it.
+      description: 'Pack sources: one PR for each repository',
+      matchManagers: ['custom.regex'],
+      commitMessageTopic: 'pack source {{depName}}',
+      additionalBranchPrefix: 'pack-source-',
+    },
+  ],
+}
