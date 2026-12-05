@@ -7,11 +7,26 @@ guide:
         - "Embabel documentation: Use the appropriate tools to answer questions"
         - "embabel-agent: The core agent framework, used to check API details"
         - "embabel-agent-examples: Excellent source of API usage examples"
-      urls:
-        # Embabel agent guide. docs.embabel.com keeps only a few versions live; keep this in step
-        # with the embabel-agent `ref:` in references-embabel.yml and embabel-agent.version in pom.xml.
-        - https://docs.embabel.com/embabel-agent/guide/1.5.4/
-        - https://raw.githubusercontent.com/liberation-data/drivine4j/refs/heads/main/README.md
+      # Sites read page by page from the Markdown each serves beside its pages (/reference/flow as
+      # /reference/flow.md). Each page is a document under its own URL, so search results link to the
+      # page and its section, and menus and footers stay out of the store.
+      sites:
+        # The Embabel docs on Embabel Hub. Keep `version` in step with the embabel-agent `ref:` in
+        # references-embabel.yml and embabel-agent.version in pom.xml: the pages are ingested only
+        # when the hub says they are at this version.
+        - sitemap: https://hub.embabel.com/sitemap.xml
+          include:
+            - https://hub.embabel.com/**
+          version: 1.5.4
+          version-url: https://hub.embabel.com/docs-version.txt
+        # Drivine's Kotlin and Java docs. The drivine4j README no longer holds them.
+        - sitemap: https://drivine.org/sitemap-index.xml
+          include:
+            - https://drivine.org/jvm/**
+          exclude:
+            - https://drivine.org/jvm/license/
+            - https://drivine.org/jvm/links/
+            - https://drivine.org/jvm/building-from-source/
 
       # Blog posts (Medium), saved as Markdown with their source URL in the front matter. Medium
       # answers 403 to crawlers and its RSS feeds carry only the ~10 latest posts, so the posts are

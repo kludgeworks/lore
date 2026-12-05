@@ -1,5 +1,6 @@
 package com.embabel.guide
 
+import com.embabel.guide.rag.SiteConfig
 import org.springframework.stereotype.Component
 import java.net.URI
 import java.nio.file.Path
@@ -23,6 +24,9 @@ class GuideComposition(
 
     /** Web pages to ingest, de-duplicated. */
     fun urls(): List<String> = packs().values.flatMap { it.urls }.distinct()
+
+    /** Sites to ingest page by page, de-duplicated. */
+    fun sites(): List<SiteConfig> = packs().values.flatMap { it.sites }.distinct()
 
     /** The app's domain, with the packs' `about` bullets appended to its own `references`. */
     fun effectiveDomain(): DomainConfig {
@@ -48,11 +52,13 @@ class GuideComposition(
         packs()[pack]?.directories?.map { guideProperties.resolvePath(it) }?.distinct() ?: emptyList()
 
     /**
-     * The pack that owns an ingested document's URI: the pack listing the URL, or the pack whose
-     * directory holds the file. Null when no active pack claims it.
+     * The pack that owns an ingested document's URI: the pack listing the URL, the pack with a site
+     * that ingests the page, or the pack whose directory holds the file. Null when no active pack
+     * claims it.
      */
     fun packOf(uri: String): String? {
         urlOwners[uri.trimEnd('/')]?.let { return it }
+        packs().entries.firstOrNull { (_, pack) -> pack.sites.any { it.ingests(uri) } }?.let { return it.key }
         val path = filePath(uri) ?: return null
         return directoryOwners.firstOrNull { (dir, _) -> path.startsWith(dir) }?.second
     }

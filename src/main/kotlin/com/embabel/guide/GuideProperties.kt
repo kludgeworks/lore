@@ -3,6 +3,7 @@ package com.embabel.guide
 import com.embabel.agent.rag.ingestion.ContentChunker
 import com.embabel.agent.rag.ingestion.FetchRoute
 import com.embabel.common.util.StringTransformer
+import com.embabel.guide.rag.SiteConfig
 import jakarta.validation.constraints.NotBlank
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.NestedConfigurationProperty
@@ -35,6 +36,7 @@ data class DomainConfig(
  * [GuideComposition] joins the active packs' lists.
  *
  * @param urls           web pages to ingest
+ * @param sites          sites ingested page by page, each page under its own URL (see [SiteConfig])
  * @param repositories   Git repositories to clone and ingest
  * @param directories    local directories to ingest (full tree); absolute, `~/...` or relative to user.dir
  * @param referencesFile classpath YML of code-browsing references (the `repo_` tools), if any
@@ -42,6 +44,7 @@ data class DomainConfig(
  */
 data class PackConfig(
     val urls: List<String> = emptyList(),
+    val sites: List<SiteConfig> = emptyList(),
     val repositories: List<RepositoryConfig> = emptyList(),
     val directories: List<String> = emptyList(),
     val referencesFile: String? = null,

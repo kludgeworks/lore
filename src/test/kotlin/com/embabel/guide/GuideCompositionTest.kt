@@ -36,7 +36,7 @@ class GuideCompositionTest {
         assertTrue("https://docs.spring.io/spring-boot/reference/features/profiles.html" in urls) // spring
         assertTrue("https://docs.spring.io/spring-modulith/reference/verification.html" in urls) // ddd-modulith
         assertTrue("https://odrotbohm.de/2023/07/sliced-onion-architecture/" in urls) // ddd-modulith
-        assertTrue("https://docs.embabel.com/embabel-agent/guide/1.5.4/" in urls) // embabel
+        assertTrue(composition.sites().any { it.sitemap == "https://hub.embabel.com/sitemap.xml" }) // embabel
         assertEquals(urls.distinct(), urls)
         assertEquals(
             listOf("references-bpmn.yml", "references-ddd-modulith.yml", "references-embabel.yml", "references-spring.yml"),
@@ -53,6 +53,14 @@ class GuideCompositionTest {
         assertEquals("Embabel & Domain-Driven Design", domain.name)
         assertTrue(domain.references.any { it.startsWith("Spring Modulith") }) { "${domain.references}" }
         assertTrue(domain.references.any { it.startsWith("embabel-agent") }) { "${domain.references}" }
+    }
+
+    @Test
+    fun `a site's pages belong to the pack that lists the site`() {
+        val (composition, _) = compositionFor("bpmner")
+        assertEquals("embabel", composition.packOf("https://hub.embabel.com/reference/flow"))
+        assertEquals("embabel", composition.packOf("https://drivine.org/jvm/testing/"))
+        assertEquals(null, composition.packOf("https://drivine.org/jvm/license/")) // excluded
     }
 
     @Test

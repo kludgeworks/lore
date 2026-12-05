@@ -96,6 +96,7 @@ keys:
 | Key | What it holds |
 |---|---|
 | `urls` | Web pages to ingest. One URL belongs to one pack only. |
+| `sites` | Sites to ingest page by page: a `sitemap`, `include` and `exclude` patterns, and an optional `version` with a `version-url`. Lore reads each page from the Markdown file that the site keeps beside the page. |
 | `repositories` | Git repositories to clone into `.workspace/repos/<pack>/` and ingest |
 | `directories` | Local directories to ingest |
 | `references-file` | Repositories that the `repo_` tools browse |
@@ -128,6 +129,7 @@ All apps use the same Neo4j database, `neo4j`. (Neo4j Community has only one dat
 - During ingestion, Lore gives each chunk the tag of its pack (`metadata.pack`). The pack is the one
   that lists the URL, or the one whose directory holds the file.
 - During a search, the `docs_` tools return only chunks of the packs of the running app.
+- Each chunk has a `url`: the URL of its section (with the anchor of its heading, for site pages), or of its document. Search results show this URL, so a client can cite the source.
 - Lore stores a pack only one time, also when several apps use it. Thus a change to a different app
   does not need a new ingestion.
 

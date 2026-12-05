@@ -48,6 +48,7 @@ public class DataManager {
     private final RepositoryIngestionService repositoryIngestionService;
     private final GuideComposition guideComposition;
     private final PersistenceManager persistenceManager;
+    private final SitePages sitePages;
 
     // Refresh only snapshots
     private final ContentRefreshPolicy contentRefreshPolicy = UrlSpecificContentRefreshPolicy.containingAny(
@@ -59,13 +60,15 @@ public class DataManager {
             GuideComposition guideComposition,
             HierarchicalContentReader hierarchicalContentReader,
             RepositoryIngestionService repositoryIngestionService,
-            @Qualifier("neo") PersistenceManager persistenceManager
+            @Qualifier("neo") PersistenceManager persistenceManager,
+            SitePages sitePages
     ) {
         this.store = store;
         this.hierarchicalContentReader = hierarchicalContentReader;
         this.repositoryIngestionService = repositoryIngestionService;
         this.guideComposition = guideComposition;
         this.persistenceManager = persistenceManager;
+        this.sitePages = sitePages;
         this.references = loadReferences(guideComposition);
         store.provision();
         // Ingestion on startup is now handled by IngestionRunner (ApplicationRunner)
@@ -224,7 +227,8 @@ public class DataManager {
     public List<String> missingPacks() {
         // A pack with nothing to ingest (references only, such as bpmn) never gets chunks: skip it.
         return guideComposition.packs().entrySet().stream()
-                .filter(e -> !e.getValue().getUrls().isEmpty() || !guideComposition.directories(e.getKey()).isEmpty())
+                .filter(e -> !e.getValue().getUrls().isEmpty() || !e.getValue().getSites().isEmpty()
+                        || !guideComposition.directories(e.getKey()).isEmpty())
                 .map(Map.Entry::getKey)
                 .filter(pack -> chunkCount(pack) == 0)
                 .toList();
@@ -285,7 +289,20 @@ public class DataManager {
                         config.getRepositories(), guideComposition.repositoryDirectory(pack));
             }
 
-            for (var url : config.getUrls()) {
+            // A site's pages are ingested like listed URLs. Pages already stored are skipped, so a page
+            // added to a site arrives at the next start.
+            var urls = new ArrayList<>(config.getUrls());
+            for (SiteConfig site : config.getSites()) {
+                try {
+                    var pages = sitePages.pages(site);
+                    logger.info("Site {}: {} pages", site.getSitemap(), pages.size());
+                    urls.addAll(pages);
+                } catch (Throwable t) {
+                    logger.error("❌ Failure reading sitemap {}: {}", site.getSitemap(), t.getMessage(), t);
+                    failedUrls.add(IngestionFailure.fromException(site.getSitemap(), t));
+                }
+            }
+            for (var url : urls) {
                 try {
                     logger.info("⏳ Loading URL: {}...", url);
                     boolean stored = ingestPage(url);

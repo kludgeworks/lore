@@ -23,9 +23,11 @@ import com.embabel.agent.rag.ingestion.HierarchicalContentReader;
 import com.embabel.agent.rag.ingestion.HttpContentFetcher;
 import com.embabel.agent.rag.ingestion.RoutingContentFetcher;
 import com.embabel.agent.rag.ingestion.TikaHierarchicalContentReader;
+import com.embabel.agent.rag.ingestion.transform.ChainedChunkTransformer;
 import kotlin.Pair;
 
 import java.util.ArrayList;
+import java.util.List;
 import com.embabel.agent.rag.graph.GraphObjectManagerStore;
 import com.embabel.agent.rag.graph.GraphRagStore;
 import com.embabel.agent.rag.graph.GraphRagServiceProperties;
@@ -58,19 +60,30 @@ import java.util.Properties;
 @DependsOn("onnxEmbeddingInitializer")
 class RagConfiguration {
 
+    /** Tags each chunk with its pack, then gives it a {@code url} that search results show. */
     @Bean
     ChunkTransformer chunkTransformer(GuideComposition guideComposition) {
-        return new PackChunkTransformer(guideComposition);
+        return new ChainedChunkTransformer(List.of(
+                new PackChunkTransformer(guideComposition),
+                SectionUrlChunkTransformer.INSTANCE));
     }
 
     @Bean
-    HierarchicalContentReader hierarchicalContentReader(GuideProperties guideProperties) {
+    SitePages sitePages() {
+        return new SitePages(new HttpContentFetcher());
+    }
+
+    @Bean
+    HierarchicalContentReader hierarchicalContentReader(GuideProperties guideProperties, GuideComposition guideComposition) {
         var http = new HttpContentFetcher();
         var routes = new ArrayList<Pair<String, ContentFetcher>>();
         for (FetchRoute route : guideProperties.getFetchRoutes()) {
             routes.add(new Pair<>(route.getPattern(), route.buildFetcher()));
         }
-        return new TikaHierarchicalContentReader(new RoutingContentFetcher(http, routes), new HtmlBoilerplateMapper());
+        var tika = new TikaHierarchicalContentReader(new RoutingContentFetcher(http, routes), new HtmlBoilerplateMapper());
+        // The pages of the packs' sites are read from the markdown beside each, keep the page's URL,
+        // and give each section the URL of its heading's anchor.
+        return new SiteMarkdownReader(guideComposition.sites(), new MarkdownSiblingFetcher(http), tika);
     }
 
     /**
