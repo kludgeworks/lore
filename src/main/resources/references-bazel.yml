@@ -1,0 +1,15 @@
+# Pack bazel: code-browsing references (the repo_ tools) for Bazel with Java.
+
+# bazel-starters/java publishes no releases, so it tracks main.
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazel-starters/java.git
+  description: >
+      A current Bazel 9 template for Java: MODULE.bazel, rules_java, rules_jvm_external,
+      Gazelle, format and lint. Look here for an example of each file a Bazel Java project needs.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/salesforce/rules_spring.git
+  ref: "2.6.3"
+  description: >
+      Bazel rules that build a Spring Boot executable jar, with Bzlmod.
+      Look here to compare with a build that calls Spring Boot's own Repackager.

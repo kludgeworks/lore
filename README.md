@@ -80,11 +80,12 @@ Lore makes its knowledge bases from **packs**. An **app** is a set of packs. You
 | `embabel` | Embabel documentation, blog posts, framework and example repositories | `application-pack-embabel.yml`, `references-embabel.yml` |
 | `bpmn` | ELK, GLSP and build-rule repositories (browse only) | `application-pack-bpmn.yml`, `references-bpmn.yml` |
 | `eu-law` | EU legislation formats and data: Formex, Cellar, ELI, AKN4EU | `application-pack-eu-law.yml` |
+| `bazel` | Bazel 9 with Bzlmod for Java: Bazel docs, rulesets, guides. Template repositories (browse only). | `application-pack-bazel.yml`, `references-bazel.yml` |
 
 | App | Packs |
 |---|---|
 | `bpmner` | spring, ddd-modulith, embabel, bpmn |
-| `eulaw` | spring, ddd-modulith, eu-law |
+| `eulaw` | spring, ddd-modulith, eu-law, bazel |
 
 The files are in `src/main/resources/`.
 

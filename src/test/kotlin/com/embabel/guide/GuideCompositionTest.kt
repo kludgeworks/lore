@@ -1,6 +1,7 @@
 package com.embabel.guide
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.boot.context.properties.bind.Binder
@@ -72,12 +73,14 @@ class GuideCompositionTest {
     }
 
     @Test
-    fun `eulaw is spring, ddd-modulith and eu-law`() {
+    fun `eulaw is spring, ddd-modulith, eu-law and bazel`() {
         val (composition, _) = compositionFor("eulaw")
-        assertEquals(setOf("spring", "ddd-modulith", "eu-law"), composition.packs().keys)
+        assertEquals(setOf("spring", "ddd-modulith", "eu-law", "bazel"), composition.packs().keys)
         assertEquals("EU law", composition.effectiveDomain().name)
         assertTrue("https://legal.un.org/ilc/texts/instruments/english/conventions/1_1_1969.pdf" in composition.urls())
         assertTrue(composition.ownDirectories("eu-law").any { it.endsWith("docs/sources/eu-law") })
         assertTrue(composition.urls().none { it.startsWith("https://docs.embabel.com") }) { "no Embabel content" }
+        assertEquals("bazel", composition.packOf("https://bazel.build/versions/9.3.3/start/java"))
+        assertNull(composition.packOf("https://bazel.build/start/java")) { "only the 9.3 pages" }
     }
 }

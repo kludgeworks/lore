@@ -1,0 +1,57 @@
+# Pack: bazel. Idiomatic Bazel for Java: Bazel 9 with Bzlmod, rules_java, rules_jvm_external and
+# contrib_rules_jvm. Bazel 9 removed WORKSPACE, so a source that teaches WORKSPACE gives wrong answers:
+# leave it out. The list and the reasons for each entry are in the "Lore profiles: packs and apps"
+# doc, section "Proposed URLs for pack-bazel" (checked 2026-12-05).
+guide:
+  packs:
+    bazel:
+      references-file: references-bazel.yml
+      about:
+        - "Bazel 9 with Bzlmod: Java rules, MODULE.bazel, query, remote caching and best practices"
+        - "rules_jvm_external and contrib_rules_jvm: Maven dependencies, JUnit 5 tests and Gazelle for Java"
+
+      # The Bazel docs for the 9.3 line, read page by page from the Markdown beside each page. Only the
+      # pages listed are ingested. Keep the version in step with the eulaw app's .bazelversion: the
+      # sitemap has /versions/<version>/ copies for the latest patch of each minor version only.
+      sites:
+        - sitemap: https://bazel.build/sitemap.xml
+          include:
+            - https://bazel.build/versions/9.3.3/configure/best-practices
+            - https://bazel.build/versions/9.3.3/rules/bzl-style
+            - https://bazel.build/versions/9.3.3/query/guide
+            - https://bazel.build/versions/9.3.3/docs/bazel-and-java
+            - https://bazel.build/versions/9.3.3/start/java
+            - https://bazel.build/versions/9.3.3/rules/performance
+            - https://bazel.build/versions/9.3.3/external/overview
+            - https://bazel.build/versions/9.3.3/external/migration
+            - https://bazel.build/versions/9.3.3/external/mod-command
+            - https://bazel.build/versions/9.3.3/remote/caching
+
+      urls:
+        # Concepts
+        - https://abseil.io/resources/swe-book/html/ch18.html
+        - https://www.microsoft.com/en-us/research/wp-content/uploads/2018/03/build-systems-final.pdf
+        # Release notes: what each release removes
+        - https://blog.bazel.build/2024/12/09/bazel-8-release.html
+        - https://blog.bazel.build/2026/01/20/bazel-9.html
+        # Rulesets, pinned to the versions the eulaw app uses
+        - https://raw.githubusercontent.com/bazel-contrib/rules_jvm_external/7.2/README.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_jvm_external/7.2/docs/bzlmod.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_jvm_external/7.2/docs/bzlmod-api.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_jvm_external/7.2/docs/api.md
+        # contrib_rules_jvm. Its README shows WORKSPACE syntax next to the Bzlmod syntax.
+        - https://raw.githubusercontent.com/bazel-contrib/rules_jvm/v0.35.0/README.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_jvm/v0.35.0/java/gazelle/README.md
+        - https://raw.githubusercontent.com/bazel-contrib/bazelrc-preset.bzl/v1.10.0/README.md
+        # Templates and comparisons (their code is browse-only, in references-bazel.yml)
+        - https://raw.githubusercontent.com/bazel-starters/java/main/README.md
+        - https://raw.githubusercontent.com/salesforce/rules_spring/2.6.3/README.md
+        - https://raw.githubusercontent.com/salesforce/rules_spring/2.6.3/springboot/README.md
+        # Engineering guides
+        - https://aspect.build/docs/bazel/guides/optimizing-builds
+        - https://tweag.io/blog/2022-09-15-hermetic-bazel/
+        # EngFlow performance posts about Java, tests and Gazelle. The posts on CMake, LLVM and
+        # Bazel 7 are left out.
+        - https://blog.engflow.com/2025/11/25/lightning-fast-build-file-generation-with-gazelle-lazy-indexing/
+        - https://blog.engflow.com/2026/10/27/persistent-test-runners-how-persistent-workers-for-tests-can-cut-test-times-by-46/
+        - https://blog.engflow.com/2026/12/02/thirty-times-faster-to-warm-bazel-2027-insights/

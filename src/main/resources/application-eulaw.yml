@@ -6,10 +6,10 @@ guide:
     description: >-
       EU legislation data and formats (Formex, Cellar, ELI, AKN4EU), how EU acts
       are cited, dated and enter into force, plus Domain-Driven Design, Spring
-      Modulith and the Spring reference manuals for building on them
+      Modulith, the Spring reference manuals and Bazel 9 for Java, for building on them
     tool-guidance: >-
-      Tools with docs_ in the name search the curated EU law, DDD/Spring Modulith
-      and Spring documentation — usually your starting point. Tools with repo_ in
+      Tools with docs_ in the name search the curated EU law, DDD/Spring Modulith,
+      Spring and Bazel documentation — usually your starting point. Tools with repo_ in
       the name browse source from reference repositories and example
       applications: call repo_list first to see what is available, then
       repo_findFiles to locate a file and repo_readFile to read it.
