@@ -64,6 +64,10 @@ guide:
       from reference repositories and example applications: call repo_list
       first to see what is available, then repo_findFiles to locate a file and
       repo_readFile to read it.
+      Each docs_ result shows the url of its source. To cite a source, use
+      that url exactly, with its anchor. Do not make or change a URL, even one
+      that follows the pattern of other links: a page that is not in the
+      results may not exist. To link a topic, search for it first.
 
   # default-provider: OPENAI  # Auto-detected from env vars (OPENAI_API_KEY, ANTHROPIC_API_KEY, etc.)
 
