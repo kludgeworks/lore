@@ -14,15 +14,13 @@ Lore does not call an LLM. It makes embeddings locally with an ONNX model, so it
 Lore is a fork of [embabel/guide](https://github.com/embabel/guide), the MCP server and chatbot of
 the Embabel Agent Framework. The fork started from upstream commit `3746576` (12 May 2026). The
 upstream code has the Apache License 2.0, and Lore keeps that license (see
-[LICENSE](LICENSE)). The Embabel authors keep the copyright of their code.
+[LICENSE](LICENSE)).
 
 Lore changes these things:
 
 - Lore keeps only the MCP server. Lore has no web chat, no hub and no LLM calls.
 - Packs and apps replace the single knowledge base (see [Packs and apps](#packs-and-apps)).
 - Each chunk has a pack tag, and the search tools return only chunks of the running app's packs.
-
-The Java and Kotlin packages keep the upstream name `com.embabel.guide`.
 
 ## Quickstart
 
