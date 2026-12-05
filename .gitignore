@@ -48,6 +48,7 @@ logs/
 
 # Environment files
 .env
+mise.local.toml
 .envrc
 
 # Personal packs: profile files in config/, which Spring Boot loads from the working directory.

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Copyright 2026 The Project Contributors
+# SPDX-License-Identifier: Apache-2.0
+#MISE description="Run an app of Lore on the current store: ingest missing packs and new URLs and files, then serve MCP"
+#MISE depends=["neo4j", "stop"]
+#USAGE arg "<app>" help="The app to run: a profile group in application.yml" {
+#USAGE   choices "bpmner" "eulaw"
+#USAGE }
+#USAGE arg "[profiles]" var=#true help="More profiles to add, such as personal packs (pack-books)"
+set -euo pipefail
+
+profiles="local,${usage_app:?}"
+for profile in ${usage_profiles:-}; do profiles="$profiles,$profile"; done
+echo "Starting Lore with profiles $profiles. Watch for the INGESTION COMPLETE banner; Ctrl+C stops it."
+SPRING_PROFILES_ACTIVE="$profiles" exec mvn -q -DskipTests spring-boot:run

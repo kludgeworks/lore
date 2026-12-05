@@ -13,3 +13,73 @@
   description: >
       Bazel rules that build a Spring Boot executable jar, with Bzlmod.
       Look here to compare with a build that calls Spring Boot's own Repackager.
+
+# The rulesets below are pinned to the release whose docs application-pack-bazel.yml ingests. The
+# versions the viewer uses are rules_java 9.9.0, contrib_rules_jvm 0.35.0, bazel-skylib 1.9.2 and
+# rules_js 3.6.1. rules_jvm_external is not here: the bpmn pack browses it already, at 7.0.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazelbuild/rules_java.git
+  ref: "9.9.0"
+  description: >
+      The core Java rules. Look in MODULE.bazel and toolchains/ for how the remote JDK toolchains
+      are registered, and in java/ for the rule definitions.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazel-contrib/rules_jvm.git
+  ref: "v0.35.0"
+  description: >
+      contrib_rules_jvm: java_junit5_test, java_test_suite, the lint rules and the Gazelle
+      extension for Java.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazelbuild/bazel-skylib.git
+  ref: "1.9.2"
+  description: >
+      Starlark helper libraries (paths, dicts, selects, unittest) and small rules (write_file,
+      copy_file, run_binary, diff_test). Read its .bzl files as examples of idiomatic rules.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/aspect-build/rules_js.git
+  ref: "v3.6.1"
+  description: >
+      Bazel rules for JavaScript and pnpm, as the viewer uses them for its page scripts.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazel-contrib/rules-template.git
+  ref: "v0.4.1"
+  description: >
+      The bazel-contrib template for a new ruleset: MODULE.bazel, toolchain registration, e2e
+      tests, stardoc and the release workflow to the Bazel Central Registry.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazelbuild/rules_testing.git
+  ref: "v0.9.0"
+  description: >
+      Analysis tests and unit tests for Starlark rules, with truth-style assertions.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazelbuild/examples.git
+  description: >
+      The official examples. No releases, so it tracks main. For ruleset authoring, read
+      rules/ (custom rules), macros/ and bzlmod/ (module extensions and toolchains).
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/sgammon/rules_graalvm.git
+  ref: "v0.12.0"
+  description: >
+      Bazel rules for GraalVM native images, and the GraalVM toolchain under Bzlmod.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazel-contrib/rules_oci.git
+  ref: "v2.3.5"
+  description: >
+      Bazel rules for OCI container images without a Docker daemon. Look in examples/ for
+      image layouts. docs/java.md (ingested) shows a Java image.
+
+- fqn: com.embabel.guide.references.PinnedGitHubRepository
+  url: https://github.com/bazel-contrib/rules_img.git
+  ref: "v0.3.28"
+  description: >
+      Bazel rules for container images that assemble layers from their metadata, an
+      alternative to rules_oci.

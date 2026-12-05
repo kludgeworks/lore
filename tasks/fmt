@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Copyright 2026 The Project Contributors
+# SPDX-License-Identifier: Apache-2.0
+#MISE description="Format the code with Spotless"
+set -euo pipefail
+
+exec mvn spotless:apply

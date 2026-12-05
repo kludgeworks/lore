@@ -1,5 +1,5 @@
 # Example personal pack. Copy to application-user.yml (gitignored) and customize, then run it on top
-# of an app: GUIDE_PROFILE=bpmner,user (in .env or inline). Personal packs use the same schema as the
+# of an app: mise run start <app> user. Personal packs use the same schema as the
 # built-in ones (src/main/resources/application-pack-*.yml).
 #
 #   cp config/application-user.yml.example config/application-user.yml

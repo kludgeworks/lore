@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Copyright 2026 The Project Contributors
+# SPDX-License-Identifier: Apache-2.0
+#MISE description="Delete all Lore data in Neo4j and the cloned repositories"
+#MISE depends=["neo4j", "stop"]
+set -euo pipefail
+
+# Delete every node, constraint and index. A change of embedding model makes all stored vectors
+# wrong, and the vector indexes are created IF NOT EXISTS: an index of the old dimension stays and
+# rejects the new vectors. Clones are deleted too, because a repository removed from a pack stays
+# on disk and would still be ingested.
+cyp() { docker exec -i lore-neo4j sh -c 'cypher-shell -u "${NEO4J_AUTH%%/*}" -p "${NEO4J_AUTH#*/}" --format plain'; }
+echo "CALL apoc.periodic.iterate('MATCH (n) RETURN n', 'DETACH DELETE n', {batchSize: 10000}) YIELD total RETURN total;" | cyp
+# Constraints first: to drop a constraint also drops its index. LOOKUP indexes cannot be dropped.
+echo "SHOW CONSTRAINTS YIELD name RETURN 'DROP CONSTRAINT \`' + name + '\` IF EXISTS;' AS s;" | cyp | tail -n +2 | tr -d '"' | grep . | cyp || true
+echo "SHOW INDEXES YIELD name, type WHERE type <> 'LOOKUP' RETURN 'DROP INDEX \`' + name + '\` IF EXISTS;' AS s;" | cyp | tail -n +2 | tr -d '"' | grep . | cyp || true
+rm -rf .workspace/repos
+echo "Neo4j store and clones deleted."

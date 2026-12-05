@@ -9,23 +9,50 @@ guide:
       about:
         - "Bazel 9 with Bzlmod: Java rules, MODULE.bazel, query, remote caching and best practices"
         - "rules_jvm_external and contrib_rules_jvm: Maven dependencies, JUnit 5 tests and Gazelle for Java"
+        - "Ruleset authoring: rules, macros, toolchains, aspects, module extensions, the Starlark API, rules_testing and bazel-skylib"
+        - "rules_graalvm (native images), rules_oci and rules_img (container images)"
 
       # The Bazel docs for the 9.3 line, read page by page from the Markdown beside each page. Only the
-      # pages listed are ingested. Keep the version in step with the eulaw app's .bazelversion: the
+      # pages that match are ingested. Keep the version in step with the eulaw app's .bazelversion: the
       # sitemap has /versions/<version>/ copies for the latest patch of each minor version only.
       sites:
         - sitemap: https://bazel.build/sitemap.xml
           include:
             - https://bazel.build/versions/9.3.3/configure/best-practices
-            - https://bazel.build/versions/9.3.3/rules/bzl-style
             - https://bazel.build/versions/9.3.3/query/guide
             - https://bazel.build/versions/9.3.3/docs/bazel-and-java
             - https://bazel.build/versions/9.3.3/start/java
-            - https://bazel.build/versions/9.3.3/rules/performance
-            - https://bazel.build/versions/9.3.3/external/overview
-            - https://bazel.build/versions/9.3.3/external/migration
-            - https://bazel.build/versions/9.3.3/external/mod-command
             - https://bazel.build/versions/9.3.3/remote/caching
+            # Modules and extensions, and the writing of rules, macros, toolchains and aspects
+            - https://bazel.build/versions/9.3.3/external/**
+            - https://bazel.build/versions/9.3.3/extending/**
+            # Rule tutorials and testing, and the Starlark API reference (rules/lib)
+            - https://bazel.build/versions/9.3.3/rules/**
+          exclude:
+            - https://bazel.build/versions/9.3.3/external/migration_tool
+            - https://bazel.build/versions/9.3.3/extending/legacy-macros
+            - https://bazel.build/versions/9.3.3/rules/legacy-macro-tutorial
+            - https://bazel.build/versions/9.3.3/rules/windows
+            # The API pages for C++, Apple, Android, Objective-C, proto and Wasm
+            - https://bazel.build/versions/9.3.3/rules/lib/builtins/Cc*
+            - https://bazel.build/versions/9.3.3/rules/lib/builtins/CompilationContext
+            - https://bazel.build/versions/9.3.3/rules/lib/builtins/FeatureConfiguration
+            - https://bazel.build/versions/9.3.3/rules/lib/builtins/LibraryToLink
+            - https://bazel.build/versions/9.3.3/rules/lib/builtins/LinkerInput
+            - https://bazel.build/versions/9.3.3/rules/lib/builtins/LinkingContext
+            - https://bazel.build/versions/9.3.3/rules/lib/builtins/apple_platform
+            - https://bazel.build/versions/9.3.3/rules/lib/builtins/wasm_*
+            - https://bazel.build/versions/9.3.3/rules/lib/fragments/apple
+            - https://bazel.build/versions/9.3.3/rules/lib/fragments/bazel_android
+            - https://bazel.build/versions/9.3.3/rules/lib/fragments/cpp
+            - https://bazel.build/versions/9.3.3/rules/lib/fragments/objc
+            - https://bazel.build/versions/9.3.3/rules/lib/fragments/proto
+            - https://bazel.build/versions/9.3.3/rules/lib/providers/Cc*
+            - https://bazel.build/versions/9.3.3/rules/lib/providers/DebugPackageInfo
+            - https://bazel.build/versions/9.3.3/rules/lib/providers/ObjcProvider
+            - https://bazel.build/versions/9.3.3/rules/lib/toplevel/apple_common
+            - https://bazel.build/versions/9.3.3/rules/lib/toplevel/cc_common
+            - https://bazel.build/versions/9.3.3/rules/lib/toplevel/proto
 
       urls:
         # Concepts
@@ -43,6 +70,82 @@ guide:
         - https://raw.githubusercontent.com/bazel-contrib/rules_jvm/v0.35.0/README.md
         - https://raw.githubusercontent.com/bazel-contrib/rules_jvm/v0.35.0/java/gazelle/README.md
         - https://raw.githubusercontent.com/bazel-contrib/bazelrc-preset.bzl/v1.10.0/README.md
+        # rules_java, at the viewer's version
+        - https://raw.githubusercontent.com/bazelbuild/rules_java/9.9.0/README.md
+        # buildifier and buildozer, at the viewer's version
+        - https://raw.githubusercontent.com/bazel-contrib/buildtools/v10.2.0/buildifier/README.md
+        - https://raw.githubusercontent.com/bazel-contrib/buildtools/v10.2.0/buildozer/README.md
+        # Ruleset authoring: the bazel-contrib template, rules_testing and bazel-skylib
+        - https://raw.githubusercontent.com/bazel-contrib/rules-template/v0.4.1/README.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules-template/v0.4.1/CONTRIBUTING.md
+        - https://raw.githubusercontent.com/bazelbuild/rules_testing/v0.9.0/docs/source/index.md
+        - https://raw.githubusercontent.com/bazelbuild/rules_testing/v0.9.0/docs/source/analysis_tests.md
+        - https://raw.githubusercontent.com/bazelbuild/rules_testing/v0.9.0/docs/source/unit_tests.md
+        - https://raw.githubusercontent.com/bazelbuild/rules_testing/v0.9.0/docs/source/test_suite.md
+        - https://raw.githubusercontent.com/bazelbuild/rules_testing/v0.9.0/docs/source/truth.md
+        - https://raw.githubusercontent.com/bazelbuild/rules_testing/v0.9.0/docs/source/best_practices.md
+        - https://raw.githubusercontent.com/bazelbuild/rules_testing/v0.9.0/docs/source/guides.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/README.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/analysis_test_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/build_test_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/bzl_library.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/collections_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/common_settings_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/copy_file_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/dicts_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/diff_test_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/expand_template_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/modules_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/native_binary_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/paths_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/run_binary_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/selects_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/shell_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/structs_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/types_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/unittest_doc.md
+        - https://raw.githubusercontent.com/bazelbuild/bazel-skylib/1.9.2/docs/write_file_doc.md
+        # GraalVM native images
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/README.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/index.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/modern-bazel.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/native-image.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/toolchain.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/maven-artifacts.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/hermeticity.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/binary-targets.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/build-settings.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/components.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/shared-libraries.md
+        - https://raw.githubusercontent.com/sgammon/rules_graalvm/v0.12.0/docs/examples.md
+        # Container images: rules_oci, and rules_img as the newer alternative
+        - https://raw.githubusercontent.com/bazel-contrib/rules_oci/v2.3.5/README.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_oci/v2.3.5/docs/java.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_oci/v2.3.5/docs/image.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_oci/v2.3.5/docs/image_index.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_oci/v2.3.5/docs/pull.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_oci/v2.3.5/docs/push.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_oci/v2.3.5/docs/load.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_oci/v2.3.5/docs/static_content.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_oci/v2.3.5/docs/compare_dockerfile.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/README.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/image.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/layer.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/base-images.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/pull.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/push.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/push-strategies.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/load.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/platforms.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/multi_deploy.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/remote-cache.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/templating.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/test.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/extensions.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/credential-helpers.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/signing.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/supply-chain.md
+        - https://raw.githubusercontent.com/bazel-contrib/rules_img/v0.3.28/docs/migration-from-rules_oci.md
         # Templates and comparisons (their code is browse-only, in references-bazel.yml)
         - https://raw.githubusercontent.com/bazel-starters/java/main/README.md
         - https://raw.githubusercontent.com/salesforce/rules_spring/2.6.3/README.md

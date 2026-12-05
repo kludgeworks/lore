@@ -6,6 +6,7 @@ Lore serves them over streamable HTTP at `http://localhost:1337/mcp`:
 
 - The `docs_` tools search the ingested content.
 - The `repo_` tools browse reference repositories without ingesting them.
+- The `lore_skill` tool returns a skill that tells an agent how to use Lore.
 
 Lore does not call an LLM. It makes embeddings locally with an ONNX model, so it needs no API key.
 
@@ -29,34 +30,37 @@ Lore changes these things:
 3. Run Lore:
 
    ```bash
-   mise run run-lore
+   mise run start eulaw
    ```
 
-The `run-lore` task starts Neo4j in Docker and runs the `bpmner` app. At the first start, Lore
-ingests all packs of the app. This can take a long time. When ingestion is complete, Lore writes an
+The `start` task starts Neo4j in Docker and runs the app that you name: `bpmner` or `eulaw`. There
+is no default app. At the first start, Lore ingests all packs of the app. This can take a long time. When ingestion is complete, Lore writes an
 `INGESTION COMPLETE` banner. Press `Ctrl+C` to stop Lore. Neo4j continues to run. To stop Neo4j, run
 `docker compose down`.
 
-To run a different app, set `GUIDE_PROFILE`:
+To add more profiles, such as personal packs, write them after the app:
 
 ```bash
-GUIDE_PROFILE=eulaw mise run run-lore
+mise run start eulaw pack-books
 ```
 
-You can also put `GUIDE_PROFILE` in a `.env` file. Copy `.env.example` to `.env` to make one. The
-mise tasks read `.env` if it exists.
+To change a setting for your machine only, such as `NEO4J_PASSWORD` or `GUIDE_PORT`, put it in the
+`[env]` table of `mise.local.toml`. Git ignores that file.
 
 ## Tasks
 
-All tasks are in `mise.toml`. Run `mise tasks` to see the list.
+Each task is a file in the `tasks/` folder. Run `mise tasks` to see the list, and
+`mise run <task> --help` to see the arguments of a task.
 
 | Task | What it does |
 |---|---|
-| `mise run run-lore` | Starts Neo4j, stops a Lore that already runs, then runs Lore. Lore ingests the content that is not in the store yet. |
-| `mise run fresh-ingest` | Deletes all Lore data, then runs Lore. Lore ingests all packs of the app again. |
-| `mise run wipe-store` | Deletes all nodes, constraints and indexes in Neo4j, and the cloned repositories. |
+| `mise run start <app> [profiles]` | Starts Neo4j, stops a Lore that already runs, then runs the app. Lore ingests the content that is not in the store yet. |
+| `mise run reingest <app> [profiles]` | Deletes all Lore data, then runs the app. Lore ingests all packs of the app again. |
+| `mise run wipe` | Deletes all nodes, constraints and indexes in Neo4j, and the cloned repositories. |
 | `mise run neo4j` | Starts Neo4j in Docker and waits until it is healthy. |
-| `mise run stop-lore` | Stops the Lore process on port `GUIDE_PORT` (default `1337`). |
+| `mise run stop` | Stops the Lore process on port `GUIDE_PORT` (default `1337`). |
+| `mise run verify` | Runs `mvn verify`: compiles, tests and lints. |
+| `mise run fmt` | Formats the code with Spotless. |
 
 At each start, Lore does these steps:
 
@@ -64,7 +68,7 @@ At each start, Lore does these steps:
 2. For the other packs, it ingests new URLs and new files in the pack's own `directories`.
 3. It does not read again the pages and files that are already in the store.
 
-Thus, to refresh content that changed at its source, run `mise run fresh-ingest`. Also run it after
+Thus, to refresh content that changed at its source, run `mise run reingest`. Also run it after
 you change the embedding model.
 
 ## Packs and apps
@@ -78,7 +82,7 @@ Lore makes its knowledge bases from **packs**. An **app** is a set of packs. You
 | `embabel` | Embabel documentation, blog posts, framework and example repositories | `application-pack-embabel.yml`, `references-embabel.yml` |
 | `bpmn` | ELK, GLSP and build-rule repositories (browse only) | `application-pack-bpmn.yml`, `references-bpmn.yml` |
 | `eu-law` | EU legislation formats and data: Formex, Cellar, ELI, AKN4EU | `application-pack-eu-law.yml` |
-| `bazel` | Bazel 9 with Bzlmod for Java: Bazel docs, rulesets, guides. Template repositories (browse only). | `application-pack-bazel.yml`, `references-bazel.yml` |
+| `bazel` | Bazel 9 with Bzlmod for Java, ruleset authoring, GraalVM and container images: Bazel docs, ruleset docs, guides. Ruleset repositories (browse only). | `application-pack-bazel.yml`, `references-bazel.yml` |
 
 | App | Packs |
 |---|---|
@@ -138,8 +142,7 @@ You can add your own pack on top of an app:
 
 1. Copy the example: `cp config/application-user.yml.example config/application-myname.yml`.
 2. Change the pack key to `myname`, and add your URLs, repositories and directories.
-3. Set `GUIDE_PROFILE=bpmner,myname` in `.env`.
-4. Run `mise run run-lore`.
+3. Write its profile after the app: `mise run start bpmner myname`.
 
 Spring Boot reads profile files from `./config/` without other settings. Git ignores
 `config/application-*.yml`, so your packs stay local.
@@ -230,6 +233,14 @@ A `200` response with an `Mcp-Session-Id` header shows that the server operates 
 To try the tools, run the MCP Inspector (`npx @modelcontextprotocol/inspector`). Select the
 **Streamable HTTP** transport and connect to `http://localhost:1337/mcp`.
 
+### Install the Lore skill
+
+The `lore_skill` tool returns a `SKILL.md` file for the running app. The skill tells an agent which
+tools to call, in which order, and how to cite the results. Its name is `lore-` and the app's domain
+name, for example `lore-eu-law`. To install it in Claude Code, ask Claude to call `lore_skill` and to
+save the result as `.claude/skills/<name>/SKILL.md`. The template of the skill is
+`src/main/resources/skill/SKILL.md`.
+
 ### Claude Code
 
 ```bash
@@ -308,7 +319,7 @@ For Claude Desktop, see
 
 ## Neo4j
 
-`compose.yaml` runs only Neo4j. You can change these settings with environment variables or `.env`:
+`compose.yaml` runs only Neo4j. You can change these settings with environment variables or in `mise.local.toml`:
 
 | Variable | Default | Description |
 |---|---|---|
@@ -319,7 +330,7 @@ For Claude Desktop, see
 | `NEO4J_BOLT_PORT` | `7687` | Neo4j Bolt port |
 
 To see the data, open the Neo4j Browser at http://localhost:7474/browser/ and log in with the user
-name and password above. To delete all data, run `mise run wipe-store`.
+name and password above. To delete all data, run `mise run wipe`.
 
 Neo4j keeps a maximum of 128 MB of transaction logs. Lore can make the store again from its sources,
 so it does not need more logs for backups.
@@ -357,7 +368,20 @@ mise run neo4j
 USE_LOCAL_NEO4J=true ./mvnw test
 ```
 
+## License headers
+
+Lore has the Apache License 2.0, the license of embabel/guide. Each Java, Kotlin and shell file has a
+header with its copyright and an `SPDX-License-Identifier: Apache-2.0` line. Obey these rules:
+
+1. Do not delete or change a copyright notice in a file.
+2. A file from embabel/guide has the copyright line of Embabel Software, Inc. When you change such a
+   file, add a line under it: `Modifications copyright <year> The Project Contributors`.
+3. Give a new file the header that `addlicense` writes. `LICENSE_HOLDER` and `LICENSE_TYPE` in
+   `mise.toml` set its holder (`The Project Contributors`) and its license (`apache`).
+
+`addlicense` does not change a file that has a header already. Thus it does not do rule 2 for you.
+
 ## Troubleshooting
 
 If a Lore process continues to run after a crash (for example, of the IDE), the port stays in use.
-Run `mise run stop-lore` to stop it.
+Run `mise run stop` to stop it.

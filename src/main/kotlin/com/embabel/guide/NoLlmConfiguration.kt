@@ -1,3 +1,8 @@
+/*
+ * Copyright 2026 The Project Contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.embabel.guide
 
 import com.embabel.agent.spi.LlmService

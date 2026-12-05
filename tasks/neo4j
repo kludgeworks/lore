@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Copyright 2026 The Project Contributors
+# SPDX-License-Identifier: Apache-2.0
+#MISE description="Start Neo4j in Docker and wait until it is healthy"
+set -euo pipefail
+
+exec docker compose up -d --wait neo4j

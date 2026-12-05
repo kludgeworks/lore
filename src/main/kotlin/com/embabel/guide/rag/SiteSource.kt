@@ -1,3 +1,9 @@
+/*
+ * Copyright 2024-2026 Embabel Software, Inc.
+ * Modifications copyright 2026 The Project Contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.embabel.guide.rag
 
 import com.embabel.agent.rag.ingestion.ContentFetcher

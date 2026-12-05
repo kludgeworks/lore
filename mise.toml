@@ -8,53 +8,12 @@ node = "20"
 [shell_alias]
 mvnw = "mvn"
 
-# .env is optional; copy .env.example to make one. It sets GUIDE_PROFILE (the app to run, plus any
-# personal packs) and any Neo4j overrides.
+# Each task is a file in tasks/: a script with #MISE and #USAGE comments.
+[task_config]
+includes = ["tasks"]
+
+# Put your own settings (NEO4J_PASSWORD, GUIDE_PORT and others) in mise.local.toml, which git ignores.
 [env]
-_.file = ".env"
-
-[tasks.neo4j]
-description = "Start Neo4j in Docker and wait until it is healthy"
-run = "docker compose up -d --wait neo4j"
-
-[tasks.stop-lore]
-description = "Stop the Lore process that listens on GUIDE_PORT (default 1337)"
-run = """
-pid=$(lsof -ti :"${GUIDE_PORT:-1337}" 2>/dev/null | head -1)
-if [ -n "$pid" ]; then
-  echo "Stopping Lore (PID $pid)..."
-  kill "$pid" 2>/dev/null || true
-  sleep 2
-  kill -9 "$pid" 2>/dev/null || true
-fi
-"""
-
-[tasks.wipe-store]
-description = "Delete all Lore data in Neo4j and the cloned repositories"
-depends = ["neo4j", "stop-lore"]
-run = '''
-# Delete every node, constraint and index. A change of embedding model makes all stored vectors
-# wrong, and the vector indexes are created IF NOT EXISTS: an index of the old dimension stays and
-# rejects the new vectors. Clones are deleted too, because a repository removed from a pack stays
-# on disk and would still be ingested.
-cyp() { docker exec -i lore-neo4j sh -c 'cypher-shell -u "${NEO4J_AUTH%%/*}" -p "${NEO4J_AUTH#*/}" --format plain'; }
-echo "CALL apoc.periodic.iterate('MATCH (n) RETURN n', 'DETACH DELETE n', {batchSize: 10000}) YIELD total RETURN total;" | cyp
-# Constraints first: to drop a constraint also drops its index. LOOKUP indexes cannot be dropped.
-echo "SHOW CONSTRAINTS YIELD name RETURN 'DROP CONSTRAINT \`' + name + '\` IF EXISTS;' AS s;" | cyp | tail -n +2 | tr -d '"' | grep . | cyp || true
-echo "SHOW INDEXES YIELD name, type WHERE type <> 'LOOKUP' RETURN 'DROP INDEX \`' + name + '\` IF EXISTS;' AS s;" | cyp | tail -n +2 | tr -d '"' | grep . | cyp || true
-rm -rf .workspace/repos
-echo "Neo4j store and clones deleted."
-'''
-
-[tasks.run-lore]
-description = "Run Lore on the current store: ingest missing packs and new URLs and files, then serve MCP"
-depends = ["neo4j", "stop-lore"]
-run = """
-profiles="local,${GUIDE_PROFILE:-bpmner}"
-echo "Starting Lore with profiles $profiles. Watch for the INGESTION COMPLETE banner; Ctrl+C stops it."
-SPRING_PROFILES_ACTIVE="$profiles" mvn -q -DskipTests spring-boot:run
-"""
-
-[tasks.fresh-ingest]
-description = "Delete all Lore data, then run Lore and ingest every pack of the app again"
-run = ["mise run wipe-store", "mise run run-lore"]
+# The license header of a new file (addlicense, in hk.pkl). See README, "License headers".
+LICENSE_HOLDER = "The Project Contributors"
+LICENSE_TYPE = "apache"

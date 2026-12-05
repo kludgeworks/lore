@@ -1,3 +1,9 @@
+/*
+ * Copyright 2024-2026 Embabel Software, Inc.
+ * Modifications copyright 2026 The Project Contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.embabel.guide.rag;
 
 import com.embabel.agent.rag.store.ContentElementRepositoryInfo;
@@ -28,7 +34,7 @@ public class IngestionRunner implements ApplicationRunner {
     /**
      * Fully re-check every active pack even when it is already in the store: update its clones and add
      * anything not yet stored. Pages and files already stored are skipped, so this adds but never
-     * refreshes; use {@code mise run fresh-ingest} for that. Default false.
+     * refreshes; use {@code mise run reingest} for that. Default false.
      */
     @Value("${guide.force-reload:false}")
     private boolean forceReload;
