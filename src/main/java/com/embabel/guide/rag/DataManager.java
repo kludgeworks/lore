@@ -61,6 +61,9 @@ public class DataManager {
     private final ContentRefreshPolicy contentRefreshPolicy;
     private final ContentRefreshPolicy refreshEveryPagePolicy;
 
+    /** What the store holds about each page and file: see {@link StoredStates}. */
+    private final StoredStates states;
+
     /** Startup ingestion and the scheduled refresh never run at the same time. */
     private final java.util.concurrent.locks.ReentrantLock ingestionLock = new java.util.concurrent.locks.ReentrantLock();
 
@@ -77,7 +80,7 @@ public class DataManager {
             GuideProperties guideProperties
     ) {
         this.parallelPages = guideProperties.getEmbedding().getSessions();
-        var states = new StoredPageStates();
+        this.states = new StoredStates();
         this.contentRefreshPolicy = new FingerprintRefreshPolicy(false, states, List.of("-SNAPSHOT"));
         this.refreshEveryPagePolicy = new FingerprintRefreshPolicy(true, states, List.of("-SNAPSHOT"));
         this.store = store;
@@ -161,17 +164,23 @@ public class DataManager {
                         acquired = true;
                         var doc = (NavigableDocument) root;
                         docTitle = doc.getTitle();
-                        if (store.existsRootWithUri(doc.getUri())) {
-                            if (storedWhole(doc.getUri())) {
-                                logger.debug("Skipping {}: already in the store", doc.getUri());
-                                return;
+                        var uri = doc.getUri();
+                        var stored = states.stored(uri);
+                        if (stored != null) {
+                            if (stored.getFingerprint() == null) {
+                                // Stored whole before files got fingerprints: give it one, once
+                                states.record(uri, new PageState(ContentFingerprint.INSTANCE.of(doc), null));
                             }
-                            logger.info("Writing {} again: its last write did not finish", doc.getUri());
-                            store.deleteRootAndDescendants(doc.getUri());
+                            logger.debug("Skipping {}: already in the store", uri);
+                            return;
+                        }
+                        if (store.existsRootWithUri(uri)) {
+                            store.deleteRootAndDescendants(uri);
                         }
                         logger.info("Parsed root: {} with {} descendants", docTitle,
                                 Iterables.size(doc.descendants()));
                         store.writeAndChunkDocument(doc);
+                        states.record(uri, new PageState(ContentFingerprint.INSTANCE.of(doc), null));
                     } catch (InterruptedException ie) {
                         Thread.currentThread().interrupt();
                         synchronized (failedDocuments) {
@@ -217,7 +226,6 @@ public class DataManager {
     private boolean ingestPage(String url, ContentRefreshPolicy policy) {
         var root = policy.ingestUriIfNeeded(store, hierarchicalContentReader, url);
         if (root != null) {
-            var states = new StoredPageStates();
             states.record(root.getUri(), new PageState(
                     ContentFingerprint.INSTANCE.of(root), states.expectedSource(root.getUri())));
             logger.info("Ingested page: {} with {} descendants",
@@ -231,24 +239,28 @@ public class DataManager {
     }
 
     /**
-     * Whether the stored document at [uri] was written whole. The store writes a document piece by piece,
-     * without a transaction: the root, its sections, its chunks, their embeddings, and last the reading
-     * order of its sections. A start after a stop part way through finds a section without its ordinal,
-     * or a chunk without its embedding.
+     * Whether the stored document at [uri], which has no fingerprint, was written whole. The store writes a
+     * document piece by piece, without a transaction: the root, its sections, its chunks with their
+     * embeddings, and last the reading order (ordinal) of its sections. A stop part way through leaves a
+     * section without its ordinal. The query scans the section labels, so it runs only for a document with
+     * no fingerprint.
      */
     private boolean storedWhole(String uri) {
         return persistenceManager.getOne(
                 QuerySpecification.withStatement(
                                 "MATCH (d:ContentRoot {uri: $uri}) "
-                                        + "RETURN NOT EXISTS { MATCH (e:ContentElement {root_document_id: d.id}) "
-                                        + "WHERE ((e:LeafSection OR e:ContainerSection) AND e.ordinal IS NULL) "
-                                        + "OR (e:Chunk AND e.embedding IS NULL) } AS whole")
+                                        + "RETURN NOT EXISTS { MATCH (e:ContentElement) WHERE e.root_document_id = d.id "
+                                        + "AND e.ordinal IS NULL AND (e:LeafSection OR e:ContainerSection) } AS whole")
                         .bind(Map.of("uri", uri))
                         .transform(Boolean.class));
     }
 
-    /** The fingerprint and source of each stored page, as properties of its document node. */
-    private final class StoredPageStates implements PageStates {
+    /**
+     * The fingerprint and source of each stored page and file, as properties of its document node. A
+     * document gets its fingerprint when it is written whole, so one without a fingerprint was stored
+     * before fingerprints, or its write did not finish: {@link #stored} tells which.
+     */
+    private final class StoredStates implements PageStates {
 
         private @org.jspecify.annotations.Nullable String property(String uri, String property) {
             return persistenceManager.maybeGetOne(
@@ -263,12 +275,13 @@ public class DataManager {
             if (!store.existsRootWithUri(uri)) {
                 return null;
             }
-            if (!storedWhole(uri)) {
-                // Not stored, for the refresh policy: it reads the page, deletes what is left and writes it.
+            var fingerprint = property(uri, ContentFingerprint.PROPERTY);
+            if (fingerprint == null && !storedWhole(uri)) {
+                // Not stored, for its reader: it deletes what is left and writes the document again.
                 logger.info("Writing {} again: its last write did not finish", uri);
                 return null;
             }
-            return new PageState(property(uri, ContentFingerprint.PROPERTY), property(uri, ContentFingerprint.SOURCE_PROPERTY));
+            return new PageState(fingerprint, property(uri, ContentFingerprint.SOURCE_PROPERTY));
         }
 
         @Override

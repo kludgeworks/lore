@@ -63,7 +63,7 @@ public class IngestionRunner implements ApplicationRunner {
         }
         if (missing.isEmpty()) {
             logger.info("IngestionRunner: every active pack is already in the store. Set "
-                    + "guide.force-reload=true to re-check their repositories too.");
+                    + "guide.force-reload=true to clone their repositories again.");
             return;
         }
         logger.info("IngestionRunner: ingesting packs with no chunks yet: {}", missing);

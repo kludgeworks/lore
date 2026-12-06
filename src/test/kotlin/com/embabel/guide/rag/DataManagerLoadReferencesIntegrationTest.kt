@@ -62,6 +62,13 @@ class DataManagerLoadReferencesIntegrationTest {
             .transform(String::class.java)
     )
 
+    private fun fingerprinted(): Long = persistenceManager.getOne(
+        QuerySpecification.withStatement(
+            "MATCH (d:ContentRoot) WHERE d.uri CONTAINS 'sample-repo-for-ingestion' " +
+                "AND d.`metadata.fingerprint` IS NOT NULL RETURN count(d)"
+        ).transform(Long::class.java)
+    )
+
     private fun unplacedSections(file: String): Long = persistenceManager.getOne(
         QuerySpecification.withStatement(
             "MATCH (d:ContentRoot) WHERE d.uri ENDS WITH \$file " +
@@ -107,10 +114,12 @@ class DataManagerLoadReferencesIntegrationTest {
         dataManager.loadPacks(listOf("test"))
         val whole = rootIds("/README.txt").single()
         val broken = rootIds("/notes.txt").single()
-        // As if Lore stopped before the store wrote the reading order of the file's sections
+        // As if Lore stopped before the store wrote the reading order of the file's sections: the file got
+        // no fingerprint either
         persistenceManager.execute(
             QuerySpecification.withStatement(
-                "MATCH (d:ContentRoot {id: \$id}) MATCH (s:ContentElement {root_document_id: d.id}) " +
+                "MATCH (d:ContentRoot {id: \$id}) REMOVE d.`metadata.fingerprint` WITH d " +
+                    "MATCH (s:ContentElement {root_document_id: d.id}) " +
                     "WHERE s:LeafSection OR s:ContainerSection REMOVE s.ordinal"
             ).bind(mapOf("id" to broken))
         )
@@ -123,5 +132,6 @@ class DataManagerLoadReferencesIntegrationTest {
         val rewritten = rootIds("/notes.txt").single()
         assertNotEquals(broken, rewritten, "the unfinished file is written again, in place of what was left")
         assertEquals(0, unplacedSections("/notes.txt"))
+        assertEquals(2, fingerprinted(), "each file gets a fingerprint when it is written whole")
     }
 }
