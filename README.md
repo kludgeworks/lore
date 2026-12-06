@@ -65,8 +65,10 @@ Each task is a file in the `tasks/` folder. Run `mise tasks` to see the list, an
 At each start, Lore does these steps:
 
 1. It ingests each pack of the app that has no chunks in the store.
-2. For the other packs, it ingests new URLs and new files in the pack's own `directories`.
+2. For the other packs, it ingests new URLs and new files in the pack's directories. It does not clone
+   the repositories again.
 3. It does not read again the pages and files that are already in the store.
+4. It writes again a page or a file if Lore stopped before it wrote all of it.
 
 A weekly job finds the pages that changed at their source (see
 [Keep the content current](#keep-the-content-current)). Run `mise run reingest` after you change the

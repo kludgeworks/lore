@@ -213,28 +213,28 @@ class IngestionRunnerTest {
 
 class IngestionRunnerSkipTest {
     @Test
-    fun `run only checks stored packs for new URLs when every pack is in the store`() {
+    fun `run only checks stored packs for what they do not hold when every pack is in the store`() {
         val dataManager = mock(DataManager::class.java)
         val none = IngestionResult(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), Duration.ZERO)
         `when`(dataManager.missingPacks()).thenReturn(emptyList())
         `when`(dataManager.activePacks()).thenReturn(listOf("a", "b"))
-        `when`(dataManager.loadNewUrls(listOf("a", "b"))).thenReturn(none)
+        `when`(dataManager.loadNew(listOf("a", "b"))).thenReturn(none)
         IngestionRunner(dataManager).run(DefaultApplicationArguments())
-        verify(dataManager).loadNewUrls(listOf("a", "b"))
+        verify(dataManager).loadNew(listOf("a", "b"))
         verify(dataManager, never()).loadPacks(anyList())
     }
 
     @Test
-    fun `run fully ingests missing packs and checks the rest for new URLs`() {
+    fun `run fully ingests missing packs and checks the rest for what they do not hold`() {
         val dataManager = mock(DataManager::class.java)
         val none = IngestionResult(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), Duration.ZERO)
         `when`(dataManager.missingPacks()).thenReturn(listOf("b"))
         `when`(dataManager.activePacks()).thenReturn(listOf("a", "b"))
-        `when`(dataManager.loadNewUrls(listOf("a"))).thenReturn(none)
+        `when`(dataManager.loadNew(listOf("a"))).thenReturn(none)
         `when`(dataManager.loadPacks(listOf("b"))).thenReturn(none)
         `when`(dataManager.getStats()).thenReturn(ContentElementRepositoryInfoImpl(1, 1, 1, false, true))
         IngestionRunner(dataManager).run(DefaultApplicationArguments())
-        verify(dataManager).loadNewUrls(listOf("a"))
+        verify(dataManager).loadNew(listOf("a"))
         verify(dataManager).loadPacks(listOf("b"))
     }
 }

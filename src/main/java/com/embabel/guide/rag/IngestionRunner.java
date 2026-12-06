@@ -53,9 +53,10 @@ public class IngestionRunner implements ApplicationRunner {
         var missing = dataManager.missingPacks();
         var present = dataManager.activePacks().stream().filter(p -> !missing.contains(p)).toList();
         if (!present.isEmpty()) {
-            // Picks up URLs added to a pack since it was ingested; stored pages are skipped quickly.
-            logger.info("IngestionRunner: checking packs already in the store for new URLs: {}", present);
-            var added = dataManager.loadNewUrls(present);
+            // Picks up what was added to a pack since it was ingested, and finishes an ingest that stopped
+            // part way. Pages and files stored whole are skipped quickly.
+            logger.info("IngestionRunner: checking packs already in the store for what they do not hold yet: {}", present);
+            var added = dataManager.loadNew(present);
             if (!added.loadedUrls().isEmpty() || added.hasFailures()) {
                 printSummary(added, dataManager.getStats());
             }

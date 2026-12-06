@@ -17,11 +17,16 @@
 package com.embabel.guide.rag
 
 import com.embabel.guide.Neo4jPropertiesInitializer
+import org.drivine.manager.PersistenceManager
+import org.drivine.query.QuerySpecification
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.ai.mcp.client.common.autoconfigure.McpClientAutoConfiguration
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
@@ -46,6 +51,24 @@ class DataManagerLoadReferencesIntegrationTest {
 
     @Autowired
     private lateinit var dataManager: DataManager
+
+    @Autowired
+    @Qualifier("neo")
+    private lateinit var persistenceManager: PersistenceManager
+
+    private fun rootIds(file: String): List<String> = persistenceManager.query(
+        QuerySpecification.withStatement("MATCH (d:ContentRoot) WHERE d.uri ENDS WITH \$file RETURN d.id")
+            .bind(mapOf("file" to file))
+            .transform(String::class.java)
+    )
+
+    private fun unplacedSections(file: String): Long = persistenceManager.getOne(
+        QuerySpecification.withStatement(
+            "MATCH (d:ContentRoot) WHERE d.uri ENDS WITH \$file " +
+                "MATCH (s:ContentElement {root_document_id: d.id}) " +
+                "WHERE (s:LeafSection OR s:ContainerSection) AND s.ordinal IS NULL RETURN count(s)"
+        ).bind(mapOf("file" to file)).transform(Long::class.java)
+    )
 
     @Test
     fun `loadPacks ingests a pack's directory and tags its chunks`() {
@@ -77,5 +100,28 @@ class DataManagerLoadReferencesIntegrationTest {
         // Every chunk is tagged with the pack that owns its directory
         assertTrue(dataManager.chunkCount("test") >= 1, "chunks are tagged with their pack, 'test'")
         assertTrue(dataManager.missingPacks().isEmpty(), "the test pack is no longer missing")
+    }
+
+    @Test
+    fun `a file whose write stopped part way is written again, and a whole one is kept`() {
+        dataManager.loadPacks(listOf("test"))
+        val whole = rootIds("/README.txt").single()
+        val broken = rootIds("/notes.txt").single()
+        // As if Lore stopped before the store wrote the reading order of the file's sections
+        persistenceManager.execute(
+            QuerySpecification.withStatement(
+                "MATCH (d:ContentRoot {id: \$id}) MATCH (s:ContentElement {root_document_id: d.id}) " +
+                    "WHERE s:LeafSection OR s:ContainerSection REMOVE s.ordinal"
+            ).bind(mapOf("id" to broken))
+        )
+        assertTrue(unplacedSections("/notes.txt") > 0)
+
+        val result = dataManager.loadNew(listOf("test"))
+
+        assertFalse(result.hasFailures(), "$result")
+        assertEquals(listOf(whole), rootIds("/README.txt"), "a file stored whole is not written again")
+        val rewritten = rootIds("/notes.txt").single()
+        assertNotEquals(broken, rewritten, "the unfinished file is written again, in place of what was left")
+        assertEquals(0, unplacedSections("/notes.txt"))
     }
 }

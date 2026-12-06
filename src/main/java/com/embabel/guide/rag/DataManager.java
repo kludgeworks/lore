@@ -162,8 +162,12 @@ public class DataManager {
                         var doc = (NavigableDocument) root;
                         docTitle = doc.getTitle();
                         if (store.existsRootWithUri(doc.getUri())) {
-                            logger.debug("Skipping {}: already in the store", doc.getUri());
-                            return;
+                            if (storedWhole(doc.getUri())) {
+                                logger.debug("Skipping {}: already in the store", doc.getUri());
+                                return;
+                            }
+                            logger.info("Writing {} again: its last write did not finish", doc.getUri());
+                            store.deleteRootAndDescendants(doc.getUri());
                         }
                         logger.info("Parsed root: {} with {} descendants", docTitle,
                                 Iterables.size(doc.descendants()));
@@ -226,6 +230,23 @@ public class DataManager {
         return false;
     }
 
+    /**
+     * Whether the stored document at [uri] was written whole. The store writes a document piece by piece,
+     * without a transaction: the root, its sections, its chunks, their embeddings, and last the reading
+     * order of its sections. A start after a stop part way through finds a section without its ordinal,
+     * or a chunk without its embedding.
+     */
+    private boolean storedWhole(String uri) {
+        return persistenceManager.getOne(
+                QuerySpecification.withStatement(
+                                "MATCH (d:ContentRoot {uri: $uri}) "
+                                        + "RETURN NOT EXISTS { MATCH (e:ContentElement {root_document_id: d.id}) "
+                                        + "WHERE ((e:LeafSection OR e:ContainerSection) AND e.ordinal IS NULL) "
+                                        + "OR (e:Chunk AND e.embedding IS NULL) } AS whole")
+                        .bind(Map.of("uri", uri))
+                        .transform(Boolean.class));
+    }
+
     /** The fingerprint and source of each stored page, as properties of its document node. */
     private final class StoredPageStates implements PageStates {
 
@@ -240,6 +261,11 @@ public class DataManager {
         @Override
         public @org.jspecify.annotations.Nullable PageState stored(String uri) {
             if (!store.existsRootWithUri(uri)) {
+                return null;
+            }
+            if (!storedWhole(uri)) {
+                // Not stored, for the refresh policy: it reads the page, deletes what is left and writes it.
+                logger.info("Writing {} again: its last write did not finish", uri);
                 return null;
             }
             return new PageState(property(uri, ContentFingerprint.PROPERTY), property(uri, ContentFingerprint.SOURCE_PROPERTY));
@@ -355,21 +381,21 @@ public class DataManager {
     }
 
     /**
-     * Ingest what was added to packs that are already in the store: new URLs, and new files in the
-     * pack's own directories. Pages and files already stored are skipped; repositories are not
-     * re-cloned or re-read.
+     * Ingest what packs already in the store do not hold yet: new URLs, new files in their directories,
+     * and pages or files whose last write did not finish (Lore stopped part way). Pages and files stored
+     * whole are skipped; repositories are not cloned again.
      *
      * @param packs names of active packs
-     * @return structured result with loaded/failed URLs
+     * @return structured result with loaded/failed URLs and directories
      */
-    public IngestionResult loadNewUrls(Collection<String> packs) {
+    public IngestionResult loadNew(Collection<String> packs) {
         return loadPacks(packs, false);
     }
 
-    private IngestionResult loadPacks(Collection<String> packs, boolean includeDirectories) {
+    private IngestionResult loadPacks(Collection<String> packs, boolean clone) {
         ingestionLock.lock();
         try {
-            return loadPacksLocked(packs, includeDirectories);
+            return loadPacksLocked(packs, clone);
         } finally {
             ingestionLock.unlock();
         }
@@ -459,7 +485,7 @@ public class DataManager {
         }
     }
 
-    private IngestionResult loadPacksLocked(Collection<String> packs, boolean includeDirectories) {
+    private IngestionResult loadPacksLocked(Collection<String> packs, boolean clone) {
         var start = Instant.now();
         var loadedUrls = Collections.synchronizedList(new ArrayList<String>());
         var failedUrls = Collections.synchronizedList(new ArrayList<IngestionFailure>());
@@ -474,8 +500,8 @@ public class DataManager {
                 logger.warn("Pack {} is not active; skipping", pack);
                 continue;
             }
-            logger.info("📦 Ingesting pack {}{}...", pack, includeDirectories ? "" : " (new URLs only)");
-            if (includeDirectories && !config.getRepositories().isEmpty()) {
+            logger.info("📦 Ingesting pack {}{}...", pack, clone ? "" : " (what it does not hold yet)");
+            if (clone && !config.getRepositories().isEmpty()) {
                 logger.info("Cloning {} repositories for pack {}...", config.getRepositories().size(), pack);
                 repositoryIngestionService.cloneRepositories(
                         config.getRepositories(), guideComposition.repositoryDirectory(pack));
@@ -503,15 +529,18 @@ public class DataManager {
                 }
             }
             ingestPages(urls, contentRefreshPolicy, (url, stored) -> {
-                if (stored || includeDirectories) {
+                if (stored || clone) {
                     loadedUrls.add(url);
                 }
             }, failedUrls);
 
-            // Packs already in the store re-check only their own directories: re-parsing every clone
-            // on each start would be slow. Files already stored are skipped either way.
-            var dirs = includeDirectories ? guideComposition.directories(pack) : guideComposition.ownDirectories(pack);
-            for (String dir : dirs) {
+            // Packs already in the store re-check their directories, clones too, but clone nothing: a first
+            // ingest that stopped part way is finished. Files stored whole are skipped.
+            for (String dir : guideComposition.directories(pack)) {
+                if (!clone && !java.nio.file.Files.isDirectory(java.nio.file.Path.of(dir))) {
+                    logger.warn("Directory {} of pack {} is missing; it is cloned again with guide.force-reload=true", dir, pack);
+                    continue;
+                }
                 try {
                     logger.info("⏳ Ingesting directory: {}...", dir);
                     ingestDirectory(dir, failedDocuments);

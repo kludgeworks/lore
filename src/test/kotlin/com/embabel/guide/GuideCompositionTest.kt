@@ -83,7 +83,7 @@ class GuideCompositionTest {
         assertEquals(setOf("spring", "ddd-modulith", "eu-law", "bazel", "jdx"), composition.packs().keys)
         assertEquals("EU law", composition.effectiveDomain().name)
         assertTrue("https://legal.un.org/ilc/texts/instruments/english/conventions/1_1_1969.pdf" in composition.urls())
-        assertTrue(composition.ownDirectories("eu-law").any { it.endsWith("docs/sources/eu-law") })
+        assertTrue(composition.directories("eu-law").any { it.endsWith("docs/sources/eu-law") })
         assertTrue(composition.urls().none { it.startsWith("https://docs.embabel.com") }) { "no Embabel content" }
         assertEquals("bazel", composition.packOf("https://bazel.build/versions/9.3.3/start/java"))
         assertNull(composition.packOf("https://bazel.build/start/java")) { "only the 9.3 pages" }

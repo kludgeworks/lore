@@ -52,10 +52,6 @@ class GuideComposition(
         return (clones + config.directories.map { guideProperties.resolvePath(it) }).distinct()
     }
 
-    /** A pack's own `directories`, absolute, without its clone directory. */
-    fun ownDirectories(pack: String): List<String> =
-        packs()[pack]?.directories?.map { guideProperties.resolvePath(it) }?.distinct() ?: emptyList()
-
     /**
      * The pack that owns an ingested document's URI: the pack listing the URL, the pack with a site
      * that ingests the page, or the pack whose directory holds the file. Null when no active pack
