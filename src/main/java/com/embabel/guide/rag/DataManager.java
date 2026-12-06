@@ -14,6 +14,7 @@ import com.embabel.agent.rag.store.ChunkingContentElementRepository;
 import com.embabel.agent.rag.store.ContentElementRepositoryInfo;
 import com.embabel.agent.tools.file.FileTools;
 import com.embabel.guide.GuideComposition;
+import com.embabel.guide.GuideProperties;
 import com.embabel.guide.PackConfig;
 import com.google.common.collect.Iterables;
 import org.drivine.manager.PersistenceManager;
@@ -63,14 +64,19 @@ public class DataManager {
     /** Startup ingestion and the scheduled refresh never run at the same time. */
     private final java.util.concurrent.locks.ReentrantLock ingestionLock = new java.util.concurrent.locks.ReentrantLock();
 
+    /** Pages read and written at once: as many as the embedding has sessions (guide.embedding.sessions). */
+    private final int parallelPages;
+
     public DataManager(
             ChunkingContentElementRepository store,
             GuideComposition guideComposition,
             HierarchicalContentReader hierarchicalContentReader,
             RepositoryIngestionService repositoryIngestionService,
             @Qualifier("neo") PersistenceManager persistenceManager,
-            SitePages sitePages
+            SitePages sitePages,
+            GuideProperties guideProperties
     ) {
+        this.parallelPages = guideProperties.getEmbedding().getSessions();
         var states = new StoredPageStates();
         this.contentRefreshPolicy = new FingerprintRefreshPolicy(false, states, List.of("-SNAPSHOT"));
         this.refreshEveryPagePolicy = new FingerprintRefreshPolicy(true, states, List.of("-SNAPSHOT"));
@@ -383,8 +389,8 @@ public class DataManager {
         }
         try {
             var start = Instant.now();
-            var written = new ArrayList<String>();
-            var failed = new ArrayList<IngestionFailure>();
+            var written = Collections.synchronizedList(new ArrayList<String>());
+            var failed = Collections.synchronizedList(new ArrayList<IngestionFailure>());
             var active = guideComposition.packs();
             for (String pack : packs) {
                 PackConfig config = active.get(pack);
@@ -399,16 +405,11 @@ public class DataManager {
                         failed.add(IngestionFailure.fromException(site.getSitemap(), t));
                     }
                 }
-                for (var url : urls) {
-                    try {
-                        if (ingestPage(url, refreshEveryPagePolicy)) {
-                            written.add(url);
-                        }
-                    } catch (Throwable t) {
-                        logger.warn("Refresh of {} failed: {}", url, t.getMessage());
-                        failed.add(IngestionFailure.fromException(url, t));
+                ingestPages(urls, refreshEveryPagePolicy, (url, stored) -> {
+                    if (stored) {
+                        written.add(url);
                     }
-                }
+                }, failed);
             }
             logger.info("Refreshed packs {}: {} pages written again ({} failed)", packs, written.size(), failed.size());
             return java.util.Optional.of(new IngestionResult(written, failed, List.of(), List.of(), List.of(),
@@ -418,10 +419,50 @@ public class DataManager {
         }
     }
 
+    /**
+     * Ingests [urls] with [policy], {@link #parallelPages} at a time, so that the embedding sessions are all
+     * busy. Calls [loaded] with each page that loaded and whether it was written, and adds each failure to
+     * [failures], which must be safe to add to from several threads. Returns when all are done.
+     */
+    private void ingestPages(
+            List<String> urls,
+            ContentRefreshPolicy policy,
+            java.util.function.BiConsumer<String, Boolean> loaded,
+            List<IngestionFailure> failures
+    ) {
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(parallelPages);
+        try {
+            var runs = new ArrayList<java.util.concurrent.Future<?>>();
+            for (var url : urls) {
+                runs.add(pool.submit(() -> {
+                    try {
+                        logger.info("⏳ Loading URL: {}...", url);
+                        boolean stored = ingestPage(url, policy);
+                        logger.info("✅ Loaded URL: {}", url);
+                        loaded.accept(url, stored);
+                    } catch (Throwable t) {
+                        logger.error("❌ Failure loading URL {}: {}", url, t.getMessage(), t);
+                        failures.add(IngestionFailure.fromException(url, t));
+                    }
+                }));
+            }
+            for (var run : runs) {
+                run.get();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Ingestion interrupted", e);
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw new IllegalStateException(e.getCause());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
     private IngestionResult loadPacksLocked(Collection<String> packs, boolean includeDirectories) {
         var start = Instant.now();
-        var loadedUrls = new ArrayList<String>();
-        var failedUrls = new ArrayList<IngestionFailure>();
+        var loadedUrls = Collections.synchronizedList(new ArrayList<String>());
+        var failedUrls = Collections.synchronizedList(new ArrayList<IngestionFailure>());
         var ingestedDirs = new ArrayList<String>();
         var failedDirs = new ArrayList<IngestionFailure>();
         var failedDocuments = new ArrayList<IngestionFailure>();
@@ -461,19 +502,11 @@ public class DataManager {
                     logger.info("Pruned {} pages from pack {}", pruned.size(), pack);
                 }
             }
-            for (var url : urls) {
-                try {
-                    logger.info("⏳ Loading URL: {}...", url);
-                    boolean stored = ingestPage(url);
-                    logger.info("✅ Loaded URL: {}", url);
-                    if (stored || includeDirectories) {
-                        loadedUrls.add(url);
-                    }
-                } catch (Throwable t) {
-                    logger.error("❌ Failure loading URL {}: {}", url, t.getMessage(), t);
-                    failedUrls.add(IngestionFailure.fromException(url, t));
+            ingestPages(urls, contentRefreshPolicy, (url, stored) -> {
+                if (stored || includeDirectories) {
+                    loadedUrls.add(url);
                 }
-            }
+            }, failedUrls);
 
             // Packs already in the store re-check only their own directories: re-parsing every clone
             // on each start would be slow. Files already stored are skipped either way.

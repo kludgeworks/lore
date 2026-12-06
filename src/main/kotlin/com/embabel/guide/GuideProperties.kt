@@ -11,6 +11,7 @@ import com.embabel.agent.rag.ingestion.FetchRoute
 import com.embabel.common.util.StringTransformer
 import com.embabel.guide.rag.SiteConfig
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.NestedConfigurationProperty
@@ -82,6 +83,21 @@ data class RefreshConfig(
 )
 
 /**
+ * How ingestion runs the embedding model (see `PooledEmbeddingService`).
+ *
+ * @param sessions   the ONNX sessions that embed at once, which share the processors. Ingestion also reads
+ *                   this many pages at once. Each session holds its own copy of the model in memory.
+ * @param batchSize  the most texts that one session embeds in one run. Texts of similar length go together,
+ *                   as a run pads every text to its longest.
+ */
+data class EmbeddingConfig(
+    @field:Min(1)
+    val sessions: Int = 2,
+    @field:Min(1)
+    val batchSize: Int = 8,
+)
+
+/**
  * Configuration properties for the Guide application.
  *
  * @param reloadContentOnStartup whether to reload RAG content on startup
@@ -89,6 +105,7 @@ data class RefreshConfig(
  * @param domain                 the app's name, description and tool guidance (see [DomainConfig])
  * @param packs                  the active packs, keyed by pack name (see [PackConfig])
  * @param refresh                the scheduled refresh of the stored pages (see [RefreshConfig])
+ * @param embedding              how ingestion runs the embedding model (see [EmbeddingConfig])
  */
 @Validated
 @ConfigurationProperties(prefix = "guide")
@@ -101,6 +118,7 @@ data class GuideProperties(
     val fetchRoutes: List<FetchRoute> = emptyList(),
     val packs: Map<String, PackConfig> = emptyMap(),
     @field:Valid @NestedConfigurationProperty val refresh: RefreshConfig = RefreshConfig(),
+    @field:Valid @NestedConfigurationProperty val embedding: EmbeddingConfig = EmbeddingConfig(),
 ) {
 
     fun toolNamingStrategy(): StringTransformer = StringTransformer { name -> toolPrefix + name }

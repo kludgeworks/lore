@@ -32,6 +32,7 @@ import java.util.List;
 import com.embabel.agent.rag.graph.GraphObjectManagerStore;
 import com.embabel.agent.rag.graph.GraphRagStore;
 import com.embabel.agent.rag.graph.GraphRagServiceProperties;
+import com.embabel.agent.config.models.onnx.embeddings.OnnxEmbeddingProperties;
 import com.embabel.common.ai.model.EmbeddingService;
 import com.embabel.guide.GuideComposition;
 import com.embabel.guide.GuideProperties;
@@ -88,6 +89,17 @@ class RagConfiguration {
     }
 
     /**
+     * The embedding service of the store: Embabel's ONNX model, run by several sessions at once. It is injected
+     * only by name: by type, the platform's own {@code EmbeddingService} stays the only one. The platform
+     * wraps it, as it wraps every {@code EmbeddingService}, so it is injected by that type.
+     * The ONNX initializer has already fetched the model and tokenizer.
+     */
+    @Bean(defaultCandidate = false, destroyMethod = "close")
+    PooledEmbeddingService pooledEmbeddingService(OnnxEmbeddingProperties onnx, GuideProperties guideProperties) {
+        return PooledEmbeddingService.of(onnx, guideProperties.getEmbedding());
+    }
+
+    /**
      * Bean name stays {@code drivineStore}: {@link #transactionalProxyCreator()} targets it by name.
      *
      * <p>Filtered vector searches over-fetch by {@code embabel.agent.rag.graph.filtered-search-over-fetch}
@@ -99,8 +111,8 @@ class RagConfiguration {
     GraphRagStore drivineStore(
             @Qualifier("neo") PersistenceManager persistenceManager,
             @Qualifier("neoGraphObjectManager") StatelessGraphObjectManager graphObjectManager,
-            EmbeddingService embeddingService,
             ChunkTransformer chunkTransformer,
+            @Qualifier("pooledEmbeddingService") EmbeddingService embeddingService,
             GraphRagServiceProperties graphRagProperties,
             GuideProperties guideProperties) {
         var chunkerConfig = guideProperties.getChunkerConfig() != null

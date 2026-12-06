@@ -58,6 +58,15 @@ guide:
   refresh:
     cron: "0 0 4 * * SUN"
 
+  # How ingestion runs the embedding model, which takes most of its time. `sessions` ONNX sessions
+  # embed at once and share the processors, and ingestion reads as many pages at once. Each session
+  # holds a copy of the model (about 440 MB). A session embeds up to `batch-size` chunks of similar
+  # length per run. On an M1 Max, ingesting 86 pages (321 chunks) took 108 s with Embabel's single
+  # session, 51 s with 2 sessions and 46 s with 4. More processors favour more sessions.
+  embedding:
+    sessions: 2
+    batch-size: 8
+
   # Describes the knowledge base to MCP clients (docs tool description, guide://about). Each
   # profile overrides this; this is the generic fallback.
   domain:

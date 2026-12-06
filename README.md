@@ -72,6 +72,11 @@ A weekly job finds the pages that changed at their source (see
 [Keep the content current](#keep-the-content-current)). Run `mise run reingest` after you change the
 embedding model.
 
+The embedding model uses most of the ingestion time. Lore runs it in `guide.embedding.sessions`
+sessions at the same time (default 2), and reads that number of pages at the same time. Each session
+uses approximately 440 MB of memory. On an M1 Max, 2 sessions ingest a pack approximately 2 times
+faster than the single session that Embabel uses. On a computer with more processors, set a higher value.
+
 ### Keep the content current
 
 Two things can make the store old. Lore has a different step for each.
