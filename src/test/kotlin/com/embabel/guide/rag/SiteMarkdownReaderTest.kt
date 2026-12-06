@@ -8,6 +8,8 @@ package com.embabel.guide.rag
 
 import com.embabel.agent.rag.ingestion.ChunkTransformationContext
 import com.embabel.agent.rag.ingestion.ContentFetcher
+import com.embabel.agent.rag.ingestion.DirectoryParsingConfig
+import com.embabel.agent.rag.ingestion.DirectoryParsingResult
 import com.embabel.agent.rag.ingestion.FetchResult
 import com.embabel.agent.rag.ingestion.HierarchicalContentReader
 import com.embabel.agent.rag.ingestion.InMemoryContentChunker
@@ -16,13 +18,18 @@ import com.embabel.agent.rag.model.Chunk
 import com.embabel.agent.rag.model.LeafSection
 import com.embabel.agent.rag.model.NavigableDocument
 import com.embabel.agent.rag.model.Section
+import com.embabel.agent.tools.file.FileTools
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import java.net.URI
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Duration
 
 class SiteMarkdownReaderTest {
 
@@ -52,6 +59,43 @@ class SiteMarkdownReaderTest {
         val lines = listOf("---", "No closing line.", "# Title")
         assertEquals(lines, SiteMarkdown.withoutFrontMatter(lines))
         assertEquals(listOf("# Title"), SiteMarkdown.withoutFrontMatter(listOf("\uFEFF---", "a: b", "...", "# Title")))
+    }
+
+    @Test
+    fun `the front matter's title is the document's title`() {
+        val document = SiteMarkdown.parse(
+            "---\ntitle: \"Domain-Driven Design Distilled\"\nauthor: \"Vaughn Vernon\"\n---\n\n# Contents\n\nText.\n",
+            page,
+        )
+
+        assertEquals("Domain-Driven Design Distilled", document.title)
+        assertEquals("Contents", leaves(document).single().title)
+        assertNull(SiteMarkdown.frontMatterTitle(listOf("---", "title: \"\"", "---")))
+        assertNull(SiteMarkdown.frontMatterTitle(listOf("# title: not front matter")))
+    }
+
+    @Test
+    fun `a directory's markdown files are read as site markdown, and its other files as the delegate read them`(
+        @TempDir dir: Path,
+    ) {
+        val book = Files.writeString(dir.resolve("book.md"), "---\ntitle: \"A Book\"\n---\n\n# One\n\nText.\n")
+        val markdown = mock(NavigableDocument::class.java)
+        `when`(markdown.uri).thenReturn(book.toUri().toString())
+        val pdf = mock(NavigableDocument::class.java)
+        `when`(pdf.uri).thenReturn(dir.resolve("paper.pdf").toUri().toString())
+        val fileTools = FileTools.readOnly(dir.toString())
+        val config = DirectoryParsingConfig()
+        val delegate = mock(HierarchicalContentReader::class.java)
+        `when`(delegate.parseFromDirectory(fileTools, config))
+            .thenReturn(DirectoryParsingResult(2, 2, 0, 0, listOf(markdown, pdf), Duration.ZERO, emptyList()))
+
+        val roots = SiteMarkdownReader(emptyList(), { error("no fetch") }, delegate)
+            .parseFromDirectory(fileTools, config).contentRoots
+
+        assertEquals("A Book", roots[0].title)
+        assertEquals(book.toUri().toString(), roots[0].uri)
+        assertEquals(listOf("One"), leaves(roots[0]).map { it.title })
+        assertSame(pdf, roots[1])
     }
 
     @Test

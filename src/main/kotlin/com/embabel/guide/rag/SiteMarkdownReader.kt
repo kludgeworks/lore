@@ -7,6 +7,8 @@
 package com.embabel.guide.rag
 
 import com.embabel.agent.rag.ingestion.ContentFetcher
+import com.embabel.agent.rag.ingestion.DirectoryParsingConfig
+import com.embabel.agent.rag.ingestion.DirectoryParsingResult
 import com.embabel.agent.rag.ingestion.HierarchicalContentReader
 import com.embabel.agent.rag.model.DefaultMaterializedContainerSection
 import com.embabel.agent.rag.model.LeafSection
@@ -14,12 +16,16 @@ import com.embabel.agent.rag.model.MaterializedDocument
 import com.embabel.agent.rag.model.NavigableDocument
 import com.embabel.agent.rag.model.NavigableSection
 import java.net.URI
+import com.embabel.agent.tools.file.FileReadTools
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.UUID
 
 /**
  * Reads the pages of [sites] from the markdown beside each ([MarkdownSiblingFetcher]) with [SiteMarkdown], and
- * everything else with [delegate].
+ * everything else with [delegate]. In a directory (such as the books pack's), [delegate] finds the files and
+ * [SiteMarkdown] reads the markdown ones: [delegate] takes the `---` that opens front matter as the title.
  *
  * A stopgap until embabel-agent's markdown parser reads headings only outside code and takes a heading's `{#id}`
  * as its section's anchor (embabel/embabel-agent#2221): then the sites can go back through [delegate].
@@ -36,12 +42,28 @@ class SiteMarkdownReader(
         } else {
             delegate.parseUrl(url)
         }
+
+    override fun parseFromDirectory(fileTools: FileReadTools, config: DirectoryParsingConfig): DirectoryParsingResult {
+        val result = delegate.parseFromDirectory(fileTools, config)
+        return result.copy(contentRoots = result.contentRoots.map { root ->
+            val uri = URI(root.uri)
+            if (uri.scheme == "file" && MARKDOWN.containsMatchIn(uri.path)) {
+                SiteMarkdown.parse(Files.readString(Path.of(uri)), root.uri)
+            } else {
+                root
+            }
+        })
+    }
+
+    private companion object {
+        val MARKDOWN = Regex("""\.(md|markdown)$""", RegexOption.IGNORE_CASE)
+    }
 }
 
 /**
  * Markdown to a document of sections, as embabel-agent's markdown parser makes them, with three differences:
  * - YAML front matter at the top of the page (`---` to `---`), which the site renders as page metadata, is not
- *   content;
+ *   content, and its `title:` is the document's title;
  * - a line inside fenced code is content, never a heading, though it starts with `#`;
  * - a heading's trailing `{#id}`, as the sites write the anchor the page gives it, leaves the title and becomes
  *   the fragment of the section's URI. A section without one has the URI of the nearest section above it that
@@ -51,6 +73,7 @@ object SiteMarkdown {
 
     private val FENCE = Regex("""^ {0,3}(`{3,}|~{3,})""")
     private val HEADING = Regex("""^(#{1,6})(?:\s+(.*?))?\s*$""")
+    private val FRONT_MATTER_TITLE = Regex("""^title:\s*(.*?)\s*$""")
     private val ANCHOR = Regex("""^(.*?)\s*\{#([^\s{}]+)\}$""")
 
     private class Heading(val level: Int, val title: String, val anchor: String?)
@@ -124,7 +147,9 @@ object SiteMarkdown {
         }
         close()
 
-        val title = leaves.firstOrNull { it.title.isNotBlank() }?.title ?: "Document"
+        val title = frontMatterTitle(markdown.lines())
+            ?: leaves.firstOrNull { it.title.isNotBlank() }?.title
+            ?: "Document"
         return MaterializedDocument(
             id = rootId,
             uri = uri,
@@ -139,6 +164,16 @@ object SiteMarkdown {
         if (lines.firstOrNull()?.removePrefix("\uFEFF")?.trimEnd() != "---") return lines
         val end = lines.drop(1).indexOfFirst { it.trimEnd() == "---" || it.trimEnd() == "..." }
         return if (end < 0) lines else lines.drop(end + 2)
+    }
+
+    /** The `title:` of the front matter that opens [lines], without quotes, if it has one. */
+    fun frontMatterTitle(lines: List<String>): String? {
+        val frontMatter = lines.size - withoutFrontMatter(lines).size
+        if (frontMatter == 0) return null
+        return lines.subList(1, frontMatter - 1)
+            .firstNotNullOfOrNull { FRONT_MATTER_TITLE.matchEntire(it)?.groupValues?.get(1) }
+            ?.removeSurrounding("\"")?.removeSurrounding("'")
+            ?.takeIf { it.isNotBlank() }
     }
 
     /** [uri] with [fragment] in place of any fragment it has. */
